@@ -4,26 +4,26 @@
 
 ## Current Status
 - **Track:** `weft-chimera` (`WEFT-Chimera`)
-- **Current Checkpoint:** `CP0` — Design, 3-Way Splits & Real-Genome Null-Oracle Lock (`PASS-2 REPAIRS COMPLETE — AWAITING PASS-3 VERIFICATION`)
-- **AUDIT_DEBT:** **`RED — HALT & REQUEST AUDIT`** *(Pass-1 Steers 1–13 verified closed at `220d85a`; Pass-2 Steers 14–18 addressed; halted pending Claude Fable Pass-3 verification before unlocking `CP1`!)*
-- **Last Audited Commit:** `f7f1a1a` *(Pass 3 — Steers 14–18 verified closed; all 18 steers closed, none open; auditor advises `CP0` clears. Clearing `AUDIT_DEBT` is O.J.R.'s action; see `docs/audit/AUDIT_LOG.md`)*
-- **Compute Target:** Local WSL2 (`<= 12T / 1h` ceiling; full CP0 null/oracle suite ran in `463.7 s` on 8 threads; escalate bigger jobs to AWS EC2 spot)
-- **VAULT_FINAL Status:** **`SEALED`** *(All 11 even autosomes + 100% TCGA-PCAWG 822 donors + 100% Mouse CircleBase V2; 0 donor overlap, strictly untouched and SHA256-locked in `splits/SHA256SUMS.txt`!)*
+- **Current Checkpoint:** `CP1` — 48-Hour Zero-Rust Real-Data Kill-Gate Smoke Panel (`IN_PROGRESS — DEV SPLIT ONLY`)
+- **AUDIT_DEBT:** **`GREEN`** *(CP0 cleared at `f7f1a1a` by Claude Fable Pass 3 with 18/18 steers verified closed and O.J.R. sign-off; debt counters reset to 0. Flip to `RED` immediately upon completing `CP1` or hitting any debt cap below!)*
+- **Last Audited Commit:** `f7f1a1a` *(Pass 3 — CP0 CLEARED; all 18 steers `VERIFIED_CLOSED`, none waived)*
+- **Compute Target:** Local WSL2 (`<= 12T / 1h` ceiling; escalate bigger jobs to AWS EC2 spot)
+- **VAULT_FINAL Status:** **`SEALED`** *(All 11 even autosomes + 100% TCGA-PCAWG 822 donors + 100% Mouse CircleBase V2; strictly untouched until `CP3` clears!)*
 
-## Quantitative Debt Counters (Reset to 0 Only After Named Audit Clears)
+## Quantitative Debt Counters (Reset to 0 After CP0 Cleared at `f7f1a1a`)
 | Trigger | Current | Hard Cap (`RED` Halt) |
 |---|---:|---:|
-| New statistical estimators / modes since last audit | `0` *(repaired existing wrappers & controls only)* | `2` |
-| Core statistical / evaluation LOC added since last audit | `360` *(net over `220d85a`: `2,717` total `pilot/*.py`)* | `500` |
-| Distinct real-data discovery / benchmark tables since last audit | `0` *(zero positive real-data discovery touched!)* | `3` |
+| New statistical estimators / modes since last audit | `0` | `2` |
+| Core statistical / evaluation LOC added since last audit | `0` | `500` |
+| Distinct real-data discovery / benchmark tables since last audit | `0` | `3` |
 | Unresolved `[BLOCKING]` / `[WORDING]` steers | `0` *(Pass 3: all 18 steers `VERIFIED_CLOSED`)* | `1` |
 | Unaudited claim upgrades in `ROADMAP.md` | `0` | `1` |
 
 ## Checkpoint Progress
 | Checkpoint | Gate | Status | Audited Commit | Handoff Doc |
 |---|---|---|---|---|
-| **`CP0`** | Design, 3-way splits (`DEV`/`VAL_DEV`/`VAULT_FINAL`) & real-genome null-oracle lock | **`AWAITING_PASS_3 (RED HALT)`** | `220d85a` *(Pass 2)* | `docs/audit/HANDOFF_CP0_R3.md` |
-| **`CP1`** | 48-hour Zero-Rust real-data kill-gate smoke verdict (Go / Pivot / Kill) | `LOCKED (needs CP0)` | — | — |
+| **`CP0`** | Design, 3-way splits (`DEV`/`VAL_DEV`/`VAULT_FINAL`) & real-genome null-oracle lock | **`CLEARED`** | `f7f1a1a` *(Pass 3)* | `docs/audit/HANDOFF_CP0_R3.md` |
+| **`CP1`** | 48-hour Zero-Rust real-data kill-gate smoke verdict (Go / Pivot / Kill) | **`IN_PROGRESS`** | — | `docs/audit/HANDOFF_CP1.md` *(pending)* |
 | **`CP2`** | Stage-2 engine build, sibling-mode parity (`< 1e-8`) & E6 multi-screen nulls | `LOCKED (needs CP1)` | — | — |
 | **`CP3`** | Full `DEV`/`VAL_DEV` discovery, comparators, power certificates (`W`, `MDE_80%`) | `LOCKED (needs CP2)` | — | — |
 | **`CP4`** | Single-shot `VAULT_FINAL` confirmation + Sense Audit + Methods equation check | `LOCKED (needs CP3)` | — | — |
@@ -35,7 +35,7 @@
 
 *Pass 2 (`CP0` verification, audited commit `220d85a`): Steers 1–13 verified closed by Claude Fable; Steers 14–18 opened with auditor tags (standing unless O.J.R. overrides).*
 
-*Pass 3 (final `CP0` verification, audited commit `f7f1a1a`): Steers 14–18 verified closed by Claude Fable; no new steers. Six notes for `CP1` are recorded in the log (not steers).*
+*Pass 3 (final `CP0` verification, audited commit `f7f1a1a`): Steers 14–18 verified closed by Claude Fable; no new steers. Six notes for `CP1` are recorded in the log (not steers). O.J.R. cleared `CP0` and unlocked `CP1` on 2026-12-01.*
 
 *O.J.R. decision (2026-12-01): gate rule from `docs/audit/HANDOFF_CP0_R3.md` §3 endorsed. The Kill Gate 0 λ₂ band applies to the pre-registered `discrete` null; `factorial` is gated on permutation FWER, with λ₂ and per-stratum N reported as diagnostics.*
 
