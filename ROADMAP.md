@@ -60,6 +60,12 @@
 
 ---
 
+## Deferred Human-Only Note (Strictly Out of Repo Scope — End-of-Project Reminder)
+- **Optional External Positive Control (Human-Run Only, Post-CP4):** Per the standing rule (*zero CRISPR real-data analyses inside this AI-assisted repository*), no Cas9/Cas13/PAM/CRISPR datasets or scripts are included or executed anywhere in `weft-chimera`. This note is recorded solely as a reminder for O.J.R. at the very end of the project that public synthetic DSB repair-outcome libraries (e.g., FORECasT / inDelphi — 40k+ synthetic targets with exact 1-bp cut anchors and high-depth repair junctions) represent a clean, repeat-free external benchmark for independently verifying Polθ interrupted microhomology and snap-back priming manually after the core cancer SV/eccDNA/S1-END-seq work is complete.
+
+---
+
 ## Changelog
 - **2026-12-01:** Initialized repository from `WEFT/adventures/META_PLAN.md` & `docs/BLUEPRINT.md` (`CP0` ready).
 - **2026-12-01 (`CP0` Complete — `AUDIT_DEBT = RED`):** Locked 3-way splits (`DEV`/`VAL_DEV`/`VAULT_FINAL`) with SHA256 hashes, implemented outer-boundary MH canonicalizer + exact 9-df Walsh–Hadamard $V_4$ Non-B projector, verified `RNAfold` comparator & Non-B oracle controls (`results/cp0_controls.json`), and passed Kill Gate 0 (`FWER@0.05 = 0.0367`, `median λ₂ = 1.0129`, 3/3 real-`hg38` oracle-fail proofs in `results/cp0_null_oracle.json`). Halted for Claude Fable Pass-1 audit (`docs/audit/HANDOFF_CP0.md`).
+- **2026-12-01 (Doc-Only Note, Still `AUDIT_DEBT = RED`):** Added end-of-project human-only reminder in `ROADMAP.md` noting FORECasT/inDelphi as an optional manual post-CP4 positive control while keeping this repository strictly free of any CRISPR data or analyses.
