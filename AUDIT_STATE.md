@@ -16,7 +16,7 @@
 | New statistical estimators / modes since last audit | `1` *(Walsh–Hadamard $V_4$ 9-df Non-B projector over frozen `weft v1.0.0` `lor_16`)* | `2` |
 | Core statistical / evaluation LOC added since last audit | `1,735` *(all `pilot/*.py` Stage-1 wrappers & CP0 null/oracle/control suites)* | `500` |
 | Distinct real-data discovery / benchmark tables since last audit | `0` *(zero positive real-data discovery touched!)* | `3` |
-| Unresolved `[BLOCKING]` / `[WORDING]` steers | `0` | `1` |
+| Unresolved `[BLOCKING]` / `[WORDING]` steers | `13` *(Pass 1, all `OPEN`)* | `1` |
 | Unaudited claim upgrades in `ROADMAP.md` | `0` | `1` |
 
 ## Checkpoint Progress
@@ -29,8 +29,22 @@
 | **`CP4`** | Single-shot `VAULT_FINAL` confirmation + Sense Audit + Methods equation check | `LOCKED (needs CP3)` | — | — |
 
 ## Active & Historical Steer Triage
-*(O.J.R. tags each steer from `docs/audit/AUDIT_LOG.md` as `[BLOCKING]`, `[WORDING]`, or `[WAIVED — O.J.R.]`.)*
+*(Claude Fable tags each steer `[BLOCKING]` or `[WORDING]` in `docs/audit/AUDIT_LOG.md`; the tag stands unless O.J.R. overrides it here or marks it `[WAIVED — O.J.R.]`. Full text and evidence for each steer are in the log.)*
+
+*Pass 1 (`CP0`, audited commit `564bcbc`): O.J.R. accepted all 13 auditor tags as written on 2026-12-01; none waived.*
 
 | Steer # | Pass | Triage Tag | Summary | Status | Verified Commit |
 |---:|---:|---|---|---|---|
-| *(none yet)* | — | — | — | — | — |
+| 1 | 1 | `[BLOCKING]` | Oracle-Fail A removes two safeguards at once; neither is shown necessary (same shape in B) | `OPEN` | — |
+| 2 | 1 | `[BLOCKING]` before any unmasked or segmental-duplication-prone arm | MH cap returns long homology as `m = 50` with a homologous flank | `OPEN` | — |
+| 3 | 1 | `[BLOCKING]` before PCAWG indels; `[WORDING]` if `CP1` is restricted to SVs with span well above 50 bp | Canonicalizer not shift-invariant when MH ≥ deletion span | `OPEN` | — |
+| 4 | 1 | `[BLOCKING]` | `exact_mh_counter_delta_m = 0.0` is a hard-coded literal | `OPEN` | — |
+| 5 | 1 | `[BLOCKING]` | 31 donors have aliquots in both `DEV` and `VAL_DEV`; dedup keys on aliquot, not donor | `OPEN` | — |
+| 6 | 1 | `[BLOCKING]` | Split protocol silent on cross-split cells, chrX/Y and inter-chromosomal junctions | `OPEN` | — |
+| 7 | 1 | `[WORDING]` | Kill Gate 0 cannot fail when a safeguard is removed; small-N λ₂ missing from `ROADMAP.md` | `OPEN` | — |
+| 8 | 1 | `[WORDING]` | Strata `{0,1,2,3+}` and GC quartiles deviate from the blueprint without a stated deviation | `OPEN` | — |
+| 9 | 1 | `[BLOCKING]` before any class label is used as a `CP1` claim; `[WORDING]` for `CP0` | Non-B classifier mislabels patterns the controls never test | `OPEN` | — |
+| 10 | 1 | `[WORDING]` | H-DNA control and RNAfold comparator described more strongly than measured | `OPEN` | — |
+| 11 | 1 | `[WORDING]` | `p_adj` magnitudes are tail extrapolations; pass thresholds sit on observed values; handoff misquote | `OPEN` | — |
+| 12 | 1 | `[WORDING]` | Small overstatements in null/oracle descriptions | `OPEN` | — |
+| 13 | 1 | `[WORDING]` now, precondition for `CP1` | Canonicalizer covers deletion-type orientation only | `OPEN` | — |
