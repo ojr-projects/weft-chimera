@@ -4,7 +4,7 @@
     "walsh_gram_max_err": 2.220446049250313e-16,
     "max_parseval_err_100rand": 7.105427357601002e-15,
     "adversarial_classifier": {
-      "n_cases_tested": 17,
+      "n_cases_tested": 19,
       "single_regime": {
         "+U_WC": "WC_CRUCIFORM",
         "-U_WC": "DEPLETED_WC",
@@ -22,8 +22,10 @@
         "+U_WC": "TRANS_WC",
         "+U_RY_MIRROR": "TRANS_RY",
         "-U_RY_MIRROR": "TRANS_ALT_RY",
+        "+U_G4_HOM": "TRANS_G4_HOMOPAIR",
         "-U_ID": "DEPLETED_ID",
         "-U_WC": "DEPLETED_WC",
+        "-U_G4_HOM": "DEPLETED_G4",
         "E_RS_SYM": "TRANS_OTHER"
       },
       "all_exact": true
@@ -40,7 +42,9 @@
         "--": 0
       },
       "donor_dedup_ok": true,
-      "split_seal_rules_ok": true
+      "split_seal_rules_ok": true,
+      "steer16_missing_donor_raises": true,
+      "steer18_bedpe_4class_swap_and_product_ok": true
     }
   },
   "controls": {
@@ -569,6 +573,56 @@
         "delta_m": 0.023333,
         "mannwhitney_p": 0.48630617286306743
       }
+    },
+    "POLQ_INTERRUPTED_MH_FACTORIAL_DD": {
+      "name": "POLQ_INTERRUPTED_MH_FACTORIAL_DD",
+      "mode": "factorial_dd_stratified",
+      "n_per_cell": 1000,
+      "n_perm": 500,
+      "empirical_p_floor": 0.001996,
+      "order1_n_sig_05": 0,
+      "order2_n_sig_01": 3,
+      "order2_min_p_adj": 4.98571292e-11,
+      "lambda_2": 0.99119,
+      "targets": [
+        {
+          "pair": [
+            17,
+            49
+          ],
+          "g2_dd": 92.62832166,
+          "p_emp": 0.00199600798,
+          "p_adj": 4.98571292e-11,
+          "class": "TRANS_ID_MH",
+          "cos_id": 0.9846,
+          "cos_WC": -0.3171
+        },
+        {
+          "pair": [
+            18,
+            50
+          ],
+          "g2_dd": 48.60947442,
+          "p_emp": 0.00199600798,
+          "p_adj": 0.000920902672,
+          "class": "TRANS_ID_MH",
+          "cos_id": 0.9494,
+          "cos_WC": -0.3238
+        },
+        {
+          "pair": [
+            19,
+            51
+          ],
+          "g2_dd": 72.6314913,
+          "p_emp": 0.00199600798,
+          "p_adj": 9.97098877e-08,
+          "class": "TRANS_ID_MH",
+          "cos_id": 0.9333,
+          "cos_WC": -0.1258
+        }
+      ],
+      "rnafold_comparator": null
     }
   },
   "all_assertions_passed": true

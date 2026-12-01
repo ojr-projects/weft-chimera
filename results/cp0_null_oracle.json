@@ -23,8 +23,16 @@
     "n_fg": 500,
     "n_bg": 500,
     "n_perm": 500,
-    "elapsed_sec": 48.88,
+    "elapsed_sec": 49.02,
     "mean_frac_permutable_fg": 1.0,
+    "mean_n_fg_per_mh_bin": {
+      "m0": 283.12,
+      "m1": 141.93,
+      "m2": 54.12,
+      "m3": 15.86,
+      "m4": 3.92,
+      "m5": 1.05
+    },
     "fwer_o1_05": 0.03,
     "fwer_o2_05": 0.0367,
     "fwer_o2_01": 0.0033,
@@ -53,8 +61,16 @@
     "n_fg": 100,
     "n_bg": 100,
     "n_perm": 500,
-    "elapsed_sec": 14.35,
+    "elapsed_sec": 13.97,
     "mean_frac_permutable_fg": 1.0,
+    "mean_n_fg_per_mh_bin": {
+      "m0": 56.1,
+      "m1": 28.82,
+      "m2": 10.77,
+      "m3": 3.27,
+      "m4": 0.82,
+      "m5": 0.22
+    },
     "fwer_o1_05": 0.04,
     "fwer_o2_05": 0.04,
     "fwer_o2_01": 0.0,
@@ -75,6 +91,31 @@
     ],
     "min_p2_median": 0.4361
   },
+  "long_mh_tail_100rep_discrete": {
+    "mode": "discrete_long_mh_tail_m_ge_3",
+    "pair_matching": "chrom x GC_quartile x exact_mh_bin(3,4,5+)",
+    "weft_strata": "exact_mh_bin(3,4,5+) x GC_quartile",
+    "n_reps": 100,
+    "n_fg": 250,
+    "n_bg": 250,
+    "n_perm": 500,
+    "elapsed_sec": 12.06,
+    "mean_n_fg_per_mh_bin": {
+      "m3": 163.32,
+      "m4": 57.89,
+      "m5": 28.79
+    },
+    "fwer_o1_05": 0.07,
+    "fwer_o2_05": 0.05,
+    "fwer_o2_01": 0.0,
+    "n_reps_sig_o2_05": 5,
+    "lambda_1_median": 0.986,
+    "lambda_2_median": 1.0265,
+    "lambda_2_iqr": [
+      1.0192,
+      1.0384
+    ]
+  },
   "sibling_mode_100rep_factorial_dd": {
     "mode": "factorial_dd_stratified_Sx2x2x4^2",
     "quad_matching": "chrom x span_bin(\u00b110%) x GC_quartile x exact_mh_bin(0..5+)",
@@ -83,7 +124,15 @@
     "n_per_cell": 250,
     "total_events_per_rep": 1000,
     "n_perm": 500,
-    "elapsed_sec": 347.21,
+    "elapsed_sec": 347.56,
+    "mean_n_per_cell_by_mh_bin": {
+      "m0": 143.58,
+      "m1": 71.44,
+      "m2": 26.78,
+      "m3": 7.11,
+      "m4": 0.96,
+      "m5": 0.13
+    },
     "fwer_o1_05": 0.01,
     "fwer_o2_05": 0.03,
     "fwer_o2_01": 0.0,
@@ -296,8 +345,38 @@
         "top_g2": 29.53
       },
       "oracle_fail_verified": true
+    },
+    "oracle_fail_D_factorial_dd_shared_support": {
+      "description": "Single-factor isolation of trim_mh in `weft factorial` (dd) with shared support (cond=1,grp=1: 50% m>=4; other 3 cells: 10% m>=4; N=400/cell, constant stratum `m3plus`)",
+      "untrimmed_factorial_dd": {
+        "n_per_cell": 400,
+        "sig_005_o2": 1,
+        "min_p_emp_o2": 0.00199600798,
+        "min_p_adj_o2": 4.45589233e-05,
+        "lambda_2": 0.988845,
+        "top_pair": [
+          19,
+          51
+        ],
+        "top_g2_dd": 56.61
+      },
+      "trimmed_factorial_dd": {
+        "n_per_cell": 400,
+        "sig_005_o2": 0,
+        "min_p_emp_o2": 0.956087824,
+        "min_p_adj_o2": 0.956087824,
+        "lambda_2": 0.968203,
+        "top_pair": [
+          3,
+          45
+        ],
+        "top_g2_dd": 27.32
+      },
+      "oracle_fail_verified": true
     }
   },
-  "kill_gate_0_pass": false,
-  "total_elapsed_sec": 444.52
+  "kill_gate_0_discrete_pass": true,
+  "sibling_factorial_fwer_calibrated": true,
+  "long_mh_tail_fwer_calibrated": true,
+  "total_elapsed_sec": 456.69
 }

@@ -4,25 +4,25 @@
 
 ## Current Status
 - **Track:** `weft-chimera` (`WEFT-Chimera`)
-- **Current Checkpoint:** `CP0` — Design, 3-Way Splits & Real-Genome Null-Oracle Lock (`PASS-1 REPAIRS COMPLETE — AWAITING PASS-2 VERIFICATION`)
-- **AUDIT_DEBT:** **`RED — HALT & REQUEST AUDIT`** *(All 13 Pass-1 steers addressed in code/splits/artifacts; halted pending Claude Fable Pass-2 verification before unlocking `CP1`!)*
+- **Current Checkpoint:** `CP0` — Design, 3-Way Splits & Real-Genome Null-Oracle Lock (`PASS-2 REPAIRS COMPLETE — AWAITING PASS-3 VERIFICATION`)
+- **AUDIT_DEBT:** **`RED — HALT & REQUEST AUDIT`** *(Pass-1 Steers 1–13 verified closed at `220d85a`; Pass-2 Steers 14–18 addressed; halted pending Claude Fable Pass-3 verification before unlocking `CP1`!)*
 - **Last Audited Commit:** `220d85a` *(Pass 2 — Steers 1–13 verified closed, Steers 14–18 opened; see `docs/audit/AUDIT_LOG.md`)*
-- **Compute Target:** Local WSL2 (`<= 12T / 1h` ceiling; CP0 repair suite ran in `444.5 s` on 8 threads; escalate bigger jobs to AWS EC2 spot)
-- **VAULT_FINAL Status:** **`SEALED`** *(All 11 even autosomes + 100% TCGA-PCAWG 822 donors + Mouse CircleBase V2; 0 donor overlap, strictly untouched and SHA256-locked in `splits/SHA256SUMS.txt`!)*
+- **Compute Target:** Local WSL2 (`<= 12T / 1h` ceiling; full CP0 null/oracle suite ran in `463.7 s` on 8 threads; escalate bigger jobs to AWS EC2 spot)
+- **VAULT_FINAL Status:** **`SEALED`** *(All 11 even autosomes + 100% TCGA-PCAWG 822 donors + 100% Mouse CircleBase V2; 0 donor overlap, strictly untouched and SHA256-locked in `splits/SHA256SUMS.txt`!)*
 
 ## Quantitative Debt Counters (Reset to 0 Only After Named Audit Clears)
 | Trigger | Current | Hard Cap (`RED` Halt) |
 |---|---:|---:|
-| New statistical estimators / modes since last audit | `1` *(Walsh–Hadamard $V_4$ projector + `run_weft_factorial` wrapper)* | `2` |
-| Core statistical / evaluation LOC added since last audit | `2,357` *(total `pilot/*.py`, +622 LOC net over `564bcbc` for Pass-1 repairs & property tests)* | `500` |
+| New statistical estimators / modes since last audit | `0` *(repaired existing wrappers & controls only)* | `2` |
+| Core statistical / evaluation LOC added since last audit | `360` *(net over `220d85a`: `2,717` total `pilot/*.py`)* | `500` |
 | Distinct real-data discovery / benchmark tables since last audit | `0` *(zero positive real-data discovery touched!)* | `3` |
-| Unresolved `[BLOCKING]` / `[WORDING]` steers | `5` *(Pass 2: Steers 1–13 verified closed; Steers 14–18 `OPEN`)* | `1` |
+| Unresolved `[BLOCKING]` / `[WORDING]` steers | `5` *(Steers 14–18 `FIXED — AWAITING FABLE`; Steers 1–13 `VERIFIED_CLOSED`)* | `1` |
 | Unaudited claim upgrades in `ROADMAP.md` | `0` | `1` |
 
 ## Checkpoint Progress
 | Checkpoint | Gate | Status | Audited Commit | Handoff Doc |
 |---|---|---|---|---|
-| **`CP0`** | Design, 3-way splits (`DEV`/`VAL_DEV`/`VAULT_FINAL`) & real-genome null-oracle lock | **`AWAITING_PASS_2 (RED HALT)`** | `564bcbc` *(Pass 1)* | `docs/audit/HANDOFF_CP0_R2.md` |
+| **`CP0`** | Design, 3-way splits (`DEV`/`VAL_DEV`/`VAULT_FINAL`) & real-genome null-oracle lock | **`AWAITING_PASS_3 (RED HALT)`** | `220d85a` *(Pass 2)* | `docs/audit/HANDOFF_CP0_R3.md` |
 | **`CP1`** | 48-hour Zero-Rust real-data kill-gate smoke verdict (Go / Pivot / Kill) | `LOCKED (needs CP0)` | — | — |
 | **`CP2`** | Stage-2 engine build, sibling-mode parity (`< 1e-8`) & E6 multi-screen nulls | `LOCKED (needs CP1)` | — | — |
 | **`CP3`** | Full `DEV`/`VAL_DEV` discovery, comparators, power certificates (`W`, `MDE_80%`) | `LOCKED (needs CP2)` | — | — |
@@ -50,8 +50,8 @@
 | 11 | 1 | `[WORDING]` | `p_adj` magnitudes are tail extrapolations; pass thresholds sit on observed values; handoff misquote | `VERIFIED_CLOSED (Fable)` | `220d85a` |
 | 12 | 1 | `[WORDING]` | Small overstatements in null/oracle descriptions | `VERIFIED_CLOSED (Fable)` | `220d85a` |
 | 13 | 1 | `[WORDING]` now, precondition for `CP1` | Canonicalizer covers deletion-type orientation only | `VERIFIED_CLOSED (Fable)` | `220d85a` |
-| 14 | 2 | `[BLOCKING]` before any `factorial` result is interpreted in `CP1` | `weft factorial` cannot see a complete-separation pattern; no positive control or oracle-fail arm in that mode | `OPEN` | — |
-| 15 | 2 | `[WORDING]` | Artifact says `kill_gate_0_pass: false`; the tail-strata explanation of `factorial` λ₂ is not supported; O.J.R. to decide whether the λ₂ band applies to `factorial` | `OPEN` | — |
-| 16 | 2 | `[BLOCKING]` before the function gates any real data file | `assign_junction_split()` returns `DEV` when no donor ID is given (TCGA, mouse) | `OPEN` | — |
-| 17 | 2 | `[WORDING]` | Null panels almost never sample the `m = 4` and `m = 5+` strata | `OPEN` | — |
-| 18 | 2 | `[WORDING]` | Handoff misquote, docstring mismatch, end-swap orientation convention, GG/CC labelled `TRANS_ID_MH` | `OPEN` | — |
+| 14 | 2 | `[BLOCKING]` before any `factorial` result is interpreted in `CP1` | `weft factorial` cannot see a complete-separation pattern; no positive control or oracle-fail arm in that mode | `FIXED — AWAITING FABLE` | *(pending Pass 3)* |
+| 15 | 2 | `[WORDING]` | Artifact says `kill_gate_0_pass: false`; the tail-strata explanation of `factorial` λ₂ is not supported; O.J.R. to decide whether the λ₂ band applies to `factorial` | `FIXED — AWAITING FABLE` | *(pending Pass 3)* |
+| 16 | 2 | `[BLOCKING]` before the function gates any real data file | `assign_junction_split()` returns `DEV` when no donor ID is given (TCGA, mouse) | `FIXED — AWAITING FABLE` | *(pending Pass 3)* |
+| 17 | 2 | `[WORDING]` | Null panels almost never sample the `m = 4` and `m = 5+` strata | `FIXED — AWAITING FABLE` | *(pending Pass 3)* |
+| 18 | 2 | `[WORDING]` | Handoff misquote, docstring mismatch, end-swap orientation convention, GG/CC labelled `TRANS_ID_MH` | `FIXED — AWAITING FABLE` | *(pending Pass 3)* |

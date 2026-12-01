@@ -37,8 +37,10 @@ from chimera_utils import (
     assign_junction_split,
     canonicalize_breakpoint_pair,
     dedup_junctions,
+    map_bedpe_to_oriented_pair,
     revcomp,
     run_weft_discrete,
+    run_weft_factorial,
 )
 from nonb_projector import (
     E_RS_SYM,
@@ -94,8 +96,10 @@ def test_adversarial_classifier() -> dict:
         ("+U_WC", U_WC, "TRANS_WC"),
         ("+U_RY_MIRROR", U_RY_MIRROR, "TRANS_RY"),  # Must NOT be mislabeled TRANS_ID_MH!
         ("-U_RY_MIRROR", -U_RY_MIRROR, "TRANS_ALT_RY"),
+        ("+U_G4_HOM", U_G4_HOM, "TRANS_G4_HOMOPAIR"),  # Steer 18: GG/CC must NOT be TRANS_ID_MH!
         ("-U_ID", -U_ID, "DEPLETED_ID"),
         ("-U_WC", -U_WC, "DEPLETED_WC"),
+        ("-U_G4_HOM", -U_G4_HOM, "DEPLETED_G4"),
         ("E_RS_SYM", E_RS_SYM, "TRANS_OTHER"),
     ]
     observed_single = {}
@@ -257,10 +261,10 @@ def test_brute_force_canonicalizer() -> dict:
                 orient_noninv[okey] += 1
         assert orient_noninv[okey] == 0, f"Steer 13 failed for {okey}: {orient_noninv[okey]}"
 
-    # --- Steers 5 & 6: Donor-keyed dedup + split/VAULT_FINAL seal enforcement ---
+    # --- Steers 5, 6 & 16: Donor-keyed dedup + dataset-mandatory split/VAULT_FINAL seal ---
     recs = [
         ("DONOR_1", "chr1", 1000, "chr1", 5000),
-        ("DONOR_1", "chr1", 1010, "chr1", 5020),  # same donor (e.g. 2nd aliquot) within ±32 bp -> drop
+        ("DONOR_1", "chr1", 1010, "chr1", 5020),  # same donor within ±32 bp -> drop
         ("DONOR_1", "chr1", 1050, "chr1", 5020),  # >32 bp -> keep
         ("DONOR_2", "chr1", 1005, "chr1", 5005),  # different donor -> keep
     ]
@@ -270,14 +274,53 @@ def test_brute_force_canonicalizer() -> dict:
     val_c = {"chr11", "chr13", "chr15", "chr17", "chr19", "chr21"}
     vlt_c = {"chr2", "chr4", "chr6", "chr8", "chr10", "chr12", "chr14", "chr16", "chr18", "chr20", "chr22"}
     dev_d, val_d, vlt_d = {"D_DEV"}, {"D_VAL"}, {"D_TCGA"}
-    assert assign_junction_split("chr1", "chr3", dev_c, val_c, vlt_c, "D_DEV", dev_d, val_d, vlt_d) == "DEV"
-    assert assign_junction_split("chr1", "chr2", dev_c, val_c, vlt_c, "D_DEV", dev_d, val_d, vlt_d) == "SEALED"
-    assert assign_junction_split("chr1", "chr11", dev_c, val_c, vlt_c, "D_DEV", dev_d, val_d, vlt_d) == "EXCLUDED"
-    assert assign_junction_split("chr1", "chr1", dev_c, val_c, vlt_c, "D_TCGA", dev_d, val_d, vlt_d) == "SEALED"
-    assert assign_junction_split("chr2", "chr4", dev_c, val_c, vlt_c, "D_TCGA", dev_d, val_d, vlt_d) == "VAULT_FINAL"
-    assert assign_junction_split("chrX", "chrX", dev_c, val_c, vlt_c, "D_DEV", dev_d, val_d, vlt_d) == "EXCLUDED"
-    assert assign_junction_split("chr11", "chr13", dev_c, val_c, vlt_c, "D_DEV", dev_d, val_d, vlt_d) == "EXCLUDED"
-    assert assign_junction_split("chr11", "chr13", dev_c, val_c, vlt_c, "D_VAL", dev_d, val_d, vlt_d) == "VAL_DEV"
+    assert assign_junction_split("pcawg_sv", "chr1", "chr3", dev_c, val_c, vlt_c, "D_DEV", dev_d, val_d, vlt_d) == "DEV"
+    assert assign_junction_split("pcawg_sv", "chr1", "chr2", dev_c, val_c, vlt_c, "D_DEV", dev_d, val_d, vlt_d) == "SEALED"
+    assert assign_junction_split("pcawg_sv", "chr1", "chr11", dev_c, val_c, vlt_c, "D_DEV", dev_d, val_d, vlt_d) == "EXCLUDED"
+    assert assign_junction_split("pcawg_sv", "chr1", "chr1", dev_c, val_c, vlt_c, "D_TCGA", dev_d, val_d, vlt_d) == "SEALED"
+    assert assign_junction_split("pcawg_sv", "chr2", "chr4", dev_c, val_c, vlt_c, "D_TCGA", dev_d, val_d, vlt_d) == "VAULT_FINAL"
+    assert assign_junction_split("pcawg_sv", "chrX", "chrX", dev_c, val_c, vlt_c, "D_DEV", dev_d, val_d, vlt_d) == "EXCLUDED"
+    assert assign_junction_split("pcawg_sv", "chr11", "chr13", dev_c, val_c, vlt_c, "D_DEV", dev_d, val_d, vlt_d) == "EXCLUDED"
+    assert assign_junction_split("pcawg_sv", "chr11", "chr13", dev_c, val_c, vlt_c, "D_VAL", dev_d, val_d, vlt_d) == "VAL_DEV"
+
+    # Steer 16 specific checks: mouse ALWAYS VAULT_FINAL, missing donor_id raises ValueError,
+    # held-out CReSIL sample on chr1 is SEALED!
+    assert assign_junction_split("circlebase_mouse", "chr1", "chr1", dev_c, val_c, vlt_c) == "VAULT_FINAL"
+    assert assign_junction_split("cresil_human", "chr1", "chr1", dev_c, val_c, vlt_c, sample_id="H1", vault_samples={"H1"}) == "SEALED"
+    assert assign_junction_split("cresil_human", "chr1", "chr1", dev_c, val_c, vlt_c, sample_id="D1", vault_samples={"H1"}) == "DEV"
+    missing_donor_raised = False
+    try:
+        assign_junction_split("pcawg_sv", "chr1", "chr1", dev_c, val_c, vlt_c, donor_id=None)
+    except ValueError:
+        missing_donor_raised = True
+    assert missing_donor_raised, "Steer 16 failed: pcawg_sv with donor_id=None must raise ValueError"
+
+    # --- Steer 18: PCAWG BEDPE orientation mapping & end-swap symmetry verification ---
+    # Construct deterministic 400-bp reference with non-repeating flanks and verify all 4 SV classes
+    # against exact physical joined DNA products + end1<->end2 swap invariance!
+    ref_bedpe = "".join(alpha4[rng.integers(0, 4, size=400)])
+    p1, p2 = 120, 260
+    # Force zero exact MH at (p1, p2) across all 4 orientations for exact product check
+    bedpe_cases = [
+        ("DEL", "+", "-", ref_bedpe[p1 - 16 : p1] + ref_bedpe[p2 : p2 + 16]),
+        ("DUP", "-", "+", ref_bedpe[p2 - 16 : p2] + ref_bedpe[p1 : p1 + 16]),
+        ("h2hINV", "+", "+", ref_bedpe[p1 - 16 : p1] + revcomp(ref_bedpe[p2 - 16 : p2])),
+        ("t2tINV", "-", "-", revcomp(ref_bedpe[p1 : p1 + 16]) + ref_bedpe[p2 : p2 + 16]),
+    ]
+    bedpe_ok = True
+    for sv_name, bs1, bs2, expected_join in bedpe_cases:
+        fwd = map_bedpe_to_oriented_pair("chr1", p1, bs1, "chr1", p2, bs2)
+        swp = map_bedpe_to_oriented_pair("chr1", p2, bs2, "chr1", p1, bs1)
+        assert fwd == swp, f"End-swap asymmetry on {sv_name}: {fwd} vs {swp}"
+        _, pl_o, sl_o, _, pr_o, sr_o = fwd
+        cj_f = canonicalize_breakpoint_pair(
+            ref_bedpe, pl_o, ref_bedpe, pr_o, half_win=16, max_mh=50, trim_mh=False, strand_l=sl_o, strand_r=sr_o
+        )
+        assert cj_f is not None
+        # When mh_len == 0, L[0:16] + R[16:32] equals exact retained join `expected_join`
+        if cj_f.mh_len == 0:
+            got_join = cj_f.seq64[0:16] + cj_f.seq64[48:64]
+            assert got_join == expected_join, f"BEDPE product mismatch on {sv_name}"
 
     return {
         "long_homology_leaks_of_100": long_hom_leaks,
@@ -287,6 +330,8 @@ def test_brute_force_canonicalizer() -> dict:
         "all_4_orientations_noninv_of_2000": orient_noninv,
         "donor_dedup_ok": True,
         "split_seal_rules_ok": True,
+        "steer16_missing_donor_raises": missing_donor_raised,
+        "steer18_bedpe_4class_swap_and_product_ok": bedpe_ok,
     }
 
 
@@ -484,6 +529,52 @@ def run_nonb_and_comparator_controls() -> Dict[str, dict]:
     }
     out["POLQ_INTERRUPTED_MH_L64"] = polq_res
 
+    # 6. Steer 14: Sibling-mode `weft factorial` (2x2x4^2 dd IPF) Positive Control on L=64
+    #    Shared support across all 4 cells (cond=1, group=1 has 40% planted 3-bp interrupted MH
+    #    at (17,49)..(19,51); cond=1/group=0, cond=0/group=1, cond=0/group=0 are matched null).
+    #    Uses exact m-stratification (`m0..m3`).
+    n_cell = 1000
+    fact_rows: List[Tuple[str, int, int, str]] = []
+    for cond in (0, 1):
+        for grp in (0, 1):
+            for _ in range(n_cell):
+                m_draw = int(rng.choice(4, p=mh_probs))
+                plant = (cond == 1 and grp == 1 and rng.random() < 0.40)
+                seq64, m_obs = _make_ref_junction(m_draw, plant_interrupted=plant)
+                fact_rows.append((seq64, cond, grp, f"m{min(m_obs, 5)}"))
+
+    f_sum, f_o2 = run_weft_factorial(fact_rows, n_perm=500, seed=106, threads=8, max_order=2)
+    f_o2_map = {(int(r["i"]), int(r["j"])): r for r in f_o2}
+    f_targets = []
+    for i, j in int_mh_pairs:
+        r = f_o2_map[(i, j)]
+        proj = project_theta(parse_lor16(r["lor_diff_16"]))
+        cls = classify_nonb_pair(proj, regime="trans-LR")
+        f_targets.append({
+            "pair": [i, j],
+            "g2_dd": float(r["g2_dd"]),
+            "p_emp": float(r["p_emp"]),
+            "p_adj": float(r["p_adj"]),
+            "class": cls,
+            "cos_id": round(proj["cos_id"], 4),
+            "cos_WC": round(proj["cos_WC"], 4),
+        })
+    f_sig_01 = sum(1 for r in f_o2 if int(r["excluded"]) == 0 and float(r["p_adj"]) <= 0.01)
+    f_min_p = min(float(r["p_adj"]) for r in f_o2 if int(r["excluded"]) == 0)
+    out["POLQ_INTERRUPTED_MH_FACTORIAL_DD"] = {
+        "name": "POLQ_INTERRUPTED_MH_FACTORIAL_DD",
+        "mode": "factorial_dd_stratified",
+        "n_per_cell": n_cell,
+        "n_perm": 500,
+        "empirical_p_floor": round(1.0 / 501.0, 6),
+        "order1_n_sig_05": int(f_sum["sig_005_o1"]),
+        "order2_n_sig_01": f_sig_01,
+        "order2_min_p_adj": f_min_p,
+        "lambda_2": float(f_sum["lambda_2"]),
+        "targets": f_targets,
+        "rnafold_comparator": None,
+    }
+
     return out
 
 
@@ -526,6 +617,10 @@ def main() -> None:
     assert abs(polq["exact_mh_counter_computed"]["delta_m"]) < 0.15
     assert polq["exact_mh_counter_computed"]["mannwhitney_p"] > 0.05
 
+    polq_dd = controls["POLQ_INTERRUPTED_MH_FACTORIAL_DD"]
+    assert all(t["p_emp"] <= 0.01 and t["p_adj"] <= 0.01 and t["class"] == "TRANS_ID_MH" for t in polq_dd["targets"])
+    assert polq_dd["order2_n_sig_01"] == 3
+
     payload = {
         "weft_bin": FROZEN_WEFT_BIN,
         "unit_tests": {
@@ -548,15 +643,15 @@ def main() -> None:
     for k, v in controls.items():
         t0 = v["targets"][0]
         rna = v["rnafold_comparator"]
-        rna_str = (
-            f"RNAfold({rna['viennarna_params']}) AUROC={rna['auroc']:.3f} dMFE={rna['delta_mfe']:+.2f} p={rna['ttest_p']:.1e}"
-            if rna
-            else f"exact_MH_delta={v['exact_mh_counter_computed']['delta_m']} (p={v['exact_mh_counter_computed']['mannwhitney_p']:.2f})"
-        )
+        if rna:
+            extra = f"RNAfold({rna['viennarna_params']}) AUROC={rna['auroc']:.3f} dMFE={rna['delta_mfe']:+.2f} p={rna['ttest_p']:.1e}"
+        elif "exact_mh_counter_computed" in v:
+            extra = f"exact_MH_delta={v['exact_mh_counter_computed']['delta_m']} (p={v['exact_mh_counter_computed']['mannwhitney_p']:.3f})"
+        else:
+            extra = f"mode={v.get('mode', 'factorial')} g2_dd={t0['g2_dd']:.1f}"
         print(
             f"  [{k}] O1_sig05={v['order1_n_sig_05']} O2_sig01={v['order2_n_sig_01']} "
-            f"classes={v['order2_sig_01_class_counts']} top={t0['pair']} p_emp={t0['p_emp']:.4f} "
-            f"cls={t0['class']} | {rna_str}"
+            f"top={t0['pair']} p_emp={t0['p_emp']:.4f} cls={t0['class']} | {extra}"
         )
 
 

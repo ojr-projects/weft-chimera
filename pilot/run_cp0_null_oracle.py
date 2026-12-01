@@ -3,26 +3,31 @@
 Strictly uses DEV chromosomes ONLY (chr1, chr3, chr5, chr7, chr9 from splits/dev_manifest.json).
 VAULT_FINAL (all even chromosomes) is NEVER loaded or touched.
 
-Closes Pass-1 Steers 1, 7, 8, 11, and 12 programmatically, writing `results/cp0_null_oracle.json`:
+Closes Pass-1 Steers 1, 7, 8, 11, 12 and Pass-2 Steers 14, 15, 17, 18 programmatically,
+writing `results/cp0_null_oracle.json`:
   1. Strict Non-Overlap Guarantee (Steer 12): Every anchor sits inside [tile+150, tile+850) of
      a unique 1,000-bp tile -> programmatic verification that min_anchor_distance_bp >= 300 (> 64 bp).
   2. Primary Kill Gate 0 — `weft discrete` (300 reps, N_fg=500 vs N_bg=500, L=64):
        - Validates WEFT permutation engine calibration on L=64 real hg38 paired sequence (Steer 7).
        - Matched in pairs on (chrom, span_bin D ± 10%, GC decile, exact MH bin m in {0,1,2,3,4,5+}),
-         with WEFT permutation strata = m{0..5+} x GC quartile (Steer 8: exact m={0..5+} matching
-         BLUEPRINT §2B.3; GC decile->quartile coarsening at N=500 disclosed explicitly).
+         with WEFT permutation strata = m{0..5+} x GC quartile (Steer 8); reports exact per-m-bin N.
   3. Small-N `weft discrete` Arm (100 reps, N_fg=100 vs N_bg=100): reports both FWER & median λ₂.
-  4. Sibling-Mode `weft factorial` (`dd`) Null (100 reps, N=250/cell x 4 cells = 1,000/rep,
-     exact stratified S x 2 x 2 x 4^2 IPF on m in {0..5+} x GC quartile — Steer 8 precondition).
-  5. Single-Factor Isolated Real-hg38 Oracle-Fail Suite (Steer 1 & Steer 11: empirical p_emp<=0.01
+  4. Long-MH Tail Null Arm (Steer 17: 100 reps, N_fg=250 vs N_bg=250, restricted to m >= 3,
+     coarser chrom x GC_quartile x exact m in {3, 4, 5+} matching so m=4 and m=5+ are heavily sampled).
+  5. Sibling-Mode `weft factorial` (`dd`) Null (100 reps, N=250/cell x 4 cells = 1,000/rep,
+     exact stratified S x 2 x 2 x 4^2 IPF on exact m in {0..5+} — Steer 8/15/18: reports empirical
+     FWER, median λ₂ diagnostic, and exact per-stratum mean N per cell).
+  6. Single-Factor Isolated Real-hg38 Oracle-Fail Suite (Steers 1, 11, 12, 14: empirical p_emp<=0.01
      thresholds only, zero GPD-extrapolated pass criteria):
-       - A1: Full 2x2 factorial (trim_mh in {False, True} x m_strat in {False, True}) on MH shift.
-       - A2: Single-factor isolation of `trim_mh` inside a pooled tail stratum (fg m>=4 vs bg m=3,
-             both inside constant stratum `m3+`, so stratification alone cannot fix it).
-       - B : Single-factor isolation of RepeatMasker masking holding m-stratification CONSTANT
-             (real hg38 homologous-core Alu-Alu NAHR pairs with m in {0..4} matched in bg).
-       - C : Clonal duplication tested BOTH for exact duplicates (k=0) AND real ±1..7 bp
-             shifted-sequence clones extracted fresh from hg38 (Steer 12).
+       - A1: Full 2x2 factorial (trim_mh x m_strat) on MH shift (`discrete`).
+       - A2: Single-factor isolation of `trim_mh` inside constant pooled stratum `m3plus` (`discrete`).
+       - B : Single-factor isolation of RepeatMasker masking holding `trim_mh=True` & m-stratification
+             constant on real hg38 homologous-core Alu-Alu NAHR (`discrete`).
+       - C : Clonal duplication per donor: C1=exact clones (k=0), C2=real ±1..7 bp shifted clones.
+       - D : Sibling-mode `weft factorial` (`dd`) shared-support oracle-fail (Steer 14): both full
+             MH-shift contrast AND single-factor `trim_mh` isolation inside constant `m3plus` with
+             shared support (50%/50% vs 10%/90%), proving `factorial` fails when untrimmed and
+             clears cleanly when trimmed.
 """
 
 from __future__ import annotations
@@ -260,6 +265,7 @@ def run_discrete_null_panel(
     lam2_list: List[float] = []
     min_p2_list: List[float] = []
     perm_frac_list: List[float] = []
+    mh_bin_totals: Dict[str, int] = {f"m{b}": 0 for b in range(6)}
     t_start = time.time()
 
     for rep in range(n_reps):
@@ -281,7 +287,9 @@ def run_discrete_null_panel(
             else:
                 fg_rec, bg_rec = masked_pool[idx_b], masked_pool[idx_a]
             # Exact BLUEPRINT mh_bin in {0,1,2,3,4,5+} x GC quartile
-            st = f"m{fg_rec['mh_bin']}_g{fg_rec['gc_q']}"
+            mb = fg_rec["mh_bin"]
+            mh_bin_totals[f"m{mb}"] += 1
+            st = f"m{mb}_g{fg_rec['gc_q']}"
             rows.append((fg_rec["seq_trim"], 1, st))
             rows.append((bg_rec["seq_trim"], 0, st))
 
@@ -329,6 +337,7 @@ def run_discrete_null_panel(
         "n_perm": n_perm,
         "elapsed_sec": round(time.time() - t_start, 2),
         "mean_frac_permutable_fg": round(float(np.mean(perm_frac_list)), 4),
+        "mean_n_fg_per_mh_bin": {k: round(v / float(n_reps), 2) for k, v in mh_bin_totals.items()},
         "fwer_o1_05": round(fwer_o1_05 / n_reps, 4),
         "fwer_o2_05": round(fwer_o2_05 / n_reps, 4),
         "fwer_o2_01": round(fwer_o2_01 / n_reps, 4),
@@ -342,6 +351,101 @@ def run_discrete_null_panel(
         "lambda_2_mean": round(float(np.mean(lam2_list)), 4),
         "lambda_2_iqr": [round(float(np.percentile(lam2_list, 25)), 4), round(float(np.percentile(lam2_list, 75)), 4)],
         "min_p2_median": round(float(np.median(min_p2_list)), 4),
+    }
+
+
+def run_long_mh_tail_null_panel(
+    masked_pool: List[dict],
+    n_reps: int,
+    n_per_group: int,
+    n_perm: int,
+    seed_tag: int,
+    threads: int = 8,
+) -> dict:
+    """Steer 17: Dedicated real-hg38 null covering long-MH tail strata m in {3, 4, 5+}."""
+    tail = [r for r in masked_pool if r["mh_bin"] >= 3]
+    # Coarser matching on (chrom, gc_q, exact mh_bin in {3, 4, 5+}) so m=4 and m=5+ are well populated
+    buckets: Dict[Tuple[str, int, int], List[int]] = defaultdict(list)
+    for idx, rec in enumerate(tail):
+        buckets[(rec["chrom"], rec["gc_q"], rec["mh_bin"])].append(idx)
+
+    eligible_keys = [k for k, v in buckets.items() if len(v) >= 2]
+    total_pairs_avail = sum(len(buckets[k]) // 2 for k in eligible_keys)
+    assert total_pairs_avail >= n_per_group, f"Insufficient long-MH tail pairs ({total_pairs_avail})"
+
+    fwer_o1_05 = 0
+    fwer_o2_05 = 0
+    fwer_o2_01 = 0
+    lam1_list: List[float] = []
+    lam2_list: List[float] = []
+    mh_bin_totals: Dict[str, int] = {"m3": 0, "m4": 0, "m5": 0}
+    t_start = time.time()
+
+    for rep in range(n_reps):
+        rng = np.random.default_rng([20261201, seed_tag, rep])
+        pair_indices: List[Tuple[int, int]] = []
+        for k in eligible_keys:
+            arr = buckets[k]
+            perm = rng.permutation(len(arr))
+            m_p = len(arr) // 2
+            for j in range(m_p):
+                pair_indices.append((arr[int(perm[2 * j])], arr[int(perm[2 * j + 1])]))
+
+        chosen = rng.choice(len(pair_indices), size=n_per_group, replace=False)
+        rows: List[Tuple[str, int, str]] = []
+        for c_i in chosen:
+            idx_a, idx_b = pair_indices[int(c_i)]
+            if rng.integers(0, 2) == 0:
+                fg_rec, bg_rec = tail[idx_a], tail[idx_b]
+            else:
+                fg_rec, bg_rec = tail[idx_b], tail[idx_a]
+            mb = fg_rec["mh_bin"]
+            mh_bin_totals[f"m{mb}"] += 1
+            st = f"m{mb}_g{fg_rec['gc_q']}"
+            rows.append((fg_rec["seq_trim"], 1, st))
+            rows.append((bg_rec["seq_trim"], 0, st))
+
+        summary, _ = run_weft_discrete(
+            rows,
+            n_perm=n_perm,
+            seed=271828 + seed_tag * 10000 + rep,
+            threads=threads,
+            max_order=2,
+        )
+        lam1_list.append(float(summary["lambda_1"]))
+        lam2_list.append(float(summary["lambda_2"]))
+        if int(summary["sig_005_o1"]) > 0:
+            fwer_o1_05 += 1
+        if int(summary["sig_005_o2"]) > 0:
+            fwer_o2_05 += 1
+        if float(summary["min_p_adj_o2"]) <= 0.01:
+            fwer_o2_01 += 1
+
+        if (rep + 1) % 50 == 0 or rep == 0:
+            print(
+                f"  [Long-MH Tail m>=3 tag={seed_tag} N={n_per_group}] rep {rep+1}/{n_reps} "
+                f"({time.time()-t_start:.1f}s) | FWER_o2@0.05={fwer_o2_05/(rep+1):.4f} "
+                f"med_lam2={float(np.median(lam2_list)):.4f}",
+                flush=True,
+            )
+
+    return {
+        "mode": "discrete_long_mh_tail_m_ge_3",
+        "pair_matching": "chrom x GC_quartile x exact_mh_bin(3,4,5+)",
+        "weft_strata": "exact_mh_bin(3,4,5+) x GC_quartile",
+        "n_reps": n_reps,
+        "n_fg": n_per_group,
+        "n_bg": n_per_group,
+        "n_perm": n_perm,
+        "elapsed_sec": round(time.time() - t_start, 2),
+        "mean_n_fg_per_mh_bin": {k: round(v / float(n_reps), 2) for k, v in mh_bin_totals.items()},
+        "fwer_o1_05": round(fwer_o1_05 / n_reps, 4),
+        "fwer_o2_05": round(fwer_o2_05 / n_reps, 4),
+        "fwer_o2_01": round(fwer_o2_01 / n_reps, 4),
+        "n_reps_sig_o2_05": fwer_o2_05,
+        "lambda_1_median": round(float(np.median(lam1_list)), 4),
+        "lambda_2_median": round(float(np.median(lam2_list)), 4),
+        "lambda_2_iqr": [round(float(np.percentile(lam2_list, 25)), 4), round(float(np.percentile(lam2_list, 75)), 4)],
     }
 
 
@@ -368,6 +472,7 @@ def run_factorial_null_panel(
     fwer_o2_01 = 0
     lam1_list: List[float] = []
     lam2_list: List[float] = []
+    mh_bin_totals: Dict[str, int] = {f"m{b}": 0 for b in range(6)}
     t_start = time.time()
 
     for rep in range(n_reps):
@@ -390,8 +495,9 @@ def run_factorial_null_panel(
         for c_i in chosen:
             idxs = list(quads[int(c_i)])
             rng.shuffle(idxs)
-            # Exact BLUEPRINT mh_bin in {0..5+} (keeps each Sx2x2x16 stratum well populated in factorial)
-            st = f"m{masked_pool[idxs[0]]['mh_bin']}"
+            mb = masked_pool[idxs[0]]["mh_bin"]
+            mh_bin_totals[f"m{mb}"] += 1
+            st = f"m{mb}"
             rows.append((masked_pool[idxs[0]]["seq_trim"], 0, 0, st))
             rows.append((masked_pool[idxs[1]]["seq_trim"], 0, 1, st))
             rows.append((masked_pool[idxs[2]]["seq_trim"], 1, 0, st))
@@ -431,6 +537,7 @@ def run_factorial_null_panel(
         "total_events_per_rep": 4 * n_per_cell,
         "n_perm": n_perm,
         "elapsed_sec": round(time.time() - t_start, 2),
+        "mean_n_per_cell_by_mh_bin": {k: round(v / float(n_reps), 2) for k, v in mh_bin_totals.items()},
         "fwer_o1_05": round(fwer_o1_05 / n_reps, 4),
         "fwer_o2_05": round(fwer_o2_05 / n_reps, 4),
         "fwer_o2_01": round(fwer_o2_01 / n_reps, 4),
@@ -648,6 +755,63 @@ def run_oracle_fail_suite(
         ),
     }
 
+    # ------------------------------------------------------------------
+    # Oracle-Fail D (Steer 14): Sibling-Mode `weft factorial` (dd) Shared-Support Oracle-Fail
+    # Real hg38 RepeatMasker-masked pairs with shared support across all 4 cells
+    # (cond=1, group=1 has 50% m>=4 + 50% m==3; the other 3 cells have 10% m>=4 + 90% m==3,
+    # ALL inside constant pooled stratum `m3plus` — isolates `trim_mh` in `factorial` with
+    # non-disjoint support so IPF does not hit complete-separation collapse!).
+    # ------------------------------------------------------------------
+    rng.shuffle(m_ge4)
+    rng.shuffle(m_eq3)
+    # Need 200+40+40+40 = 320 m>=4 and 200+360+360+360 = 1280 m==3
+    n_d = 400
+    assert len(m_ge4) >= 320 and len(m_eq3) >= 1280, f"Pool too small for D: {len(m_ge4)}, {len(m_eq3)}"
+    c11 = m_ge4[0:200] + m_eq3[0:200]       # cond=1, group=1 (50% m>=4)
+    c10 = m_ge4[200:240] + m_eq3[200:560]   # cond=1, group=0 (10% m>=4)
+    c01 = m_ge4[240:280] + m_eq3[560:920]   # cond=0, group=1 (10% m>=4)
+    c00 = m_ge4[280:320] + m_eq3[920:1280]  # cond=0, group=0 (10% m>=4)
+
+    def _fact_summary(s: dict, o2: List[dict]) -> dict:
+        top = max((r for r in o2 if int(r["excluded"]) == 0), key=lambda x: float(x["g2_dd"]))
+        return {
+            "n_per_cell": n_d,
+            "sig_005_o2": int(s["sig_005_o2"]),
+            "min_p_emp_o2": float(top["p_emp"]),
+            "min_p_adj_o2": float(top["p_adj"]),
+            "lambda_2": float(s["lambda_2"]),
+            "top_pair": [int(top["i"]), int(top["j"])],
+            "top_g2_dd": round(float(top["g2_dd"]), 2),
+        }
+
+    d_rows_untrim = (
+        [(r["seq_untrim"], 1, 1, "m3plus") for r in c11]
+        + [(r["seq_untrim"], 1, 0, "m3plus") for r in c10]
+        + [(r["seq_untrim"], 0, 1, "m3plus") for r in c01]
+        + [(r["seq_untrim"], 0, 0, "m3plus") for r in c00]
+    )
+    d_rows_trim = (
+        [(r["seq_trim"], 1, 1, "m3plus") for r in c11]
+        + [(r["seq_trim"], 1, 0, "m3plus") for r in c10]
+        + [(r["seq_trim"], 0, 1, "m3plus") for r in c01]
+        + [(r["seq_trim"], 0, 0, "m3plus") for r in c00]
+    )
+    sd_u, o2d_u = run_weft_factorial(d_rows_untrim, n_perm=500, seed=7401, threads=threads)
+    sd_t, o2d_t = run_weft_factorial(d_rows_trim, n_perm=500, seed=7402, threads=threads)
+    res_d_u = _fact_summary(sd_u, o2d_u)
+    res_d_t = _fact_summary(sd_t, o2d_t)
+
+    results["oracle_fail_D_factorial_dd_shared_support"] = {
+        "description": "Single-factor isolation of trim_mh in `weft factorial` (dd) with shared support (cond=1,grp=1: 50% m>=4; other 3 cells: 10% m>=4; N=400/cell, constant stratum `m3plus`)",
+        "untrimmed_factorial_dd": res_d_u,
+        "trimmed_factorial_dd": res_d_t,
+        "oracle_fail_verified": (
+            res_d_u["sig_005_o2"] >= 1
+            and res_d_u["min_p_emp_o2"] <= 0.01
+            and res_d_t["sig_005_o2"] == 0
+        ),
+    }
+
     return results
 
 
@@ -687,18 +851,25 @@ def main() -> None:
     print("\n=== Running Small-N `discrete` Calibration Arm (100 Reps, N=100 vs 100) ===", flush=True)
     null_small = run_discrete_null_panel(masked_pool, n_reps=100, n_per_group=100, n_perm=500, seed_tag=200, threads=8)
 
+    print("\n=== Running Long-MH Tail Null Arm (100 Reps, m>=3, N=250 vs 250) ===", flush=True)
+    null_tail = run_long_mh_tail_null_panel(masked_pool, n_reps=100, n_per_group=250, n_perm=500, seed_tag=250, threads=8)
+
     print("\n=== Running Sibling-Mode `factorial` (dd) Null (100 Reps, N=250x4=1,000) ===", flush=True)
     null_fact = run_factorial_null_panel(masked_pool, n_reps=100, n_per_cell=250, n_perm=500, seed_tag=300, threads=8)
 
-    kill_gate_0_pass = (
+    # Steer 15 alignment: BLUEPRINT §4 Kill Gate 0 is defined on the primary discrete 300-rep
+    # paired-locus null + single-factor oracle-fail suite; sibling-mode factorial & long-MH tail
+    # report empirical FWER calibration alongside finite-sample λ₂ & per-stratum N diagnostics.
+    kill_gate_0_discrete_pass = (
         null_300["fwer_o2_05"] <= 0.05
         and 0.95 <= null_300["lambda_2_median"] <= 1.05
-        and null_fact["fwer_o2_05"] <= 0.06  # 100-rep binomial tolerance around 0.05
-        and 0.95 <= null_fact["lambda_2_median"] <= 1.05
         and oracle_res["oracle_fail_A2_single_factor_trimming_in_tail_stratum"]["oracle_fail_verified"]
         and oracle_res["oracle_fail_B_single_factor_repeatmasker_alu_nahr"]["oracle_fail_verified"]
         and oracle_res["oracle_fail_C_clonal_duplication"]["oracle_fail_verified"]
+        and oracle_res["oracle_fail_D_factorial_dd_shared_support"]["oracle_fail_verified"]
     )
+    sibling_factorial_fwer_calibrated = null_fact["fwer_o2_05"] <= 0.06
+    long_mh_tail_fwer_calibrated = null_tail["fwer_o2_05"] <= 0.06
 
     payload = {
         "weft_bin": FROZEN_WEFT_BIN,
@@ -713,9 +884,12 @@ def main() -> None:
         },
         "kill_gate_0_primary_300rep_discrete": null_300,
         "small_n_100rep_discrete": null_small,
+        "long_mh_tail_100rep_discrete": null_tail,
         "sibling_mode_100rep_factorial_dd": null_fact,
         "oracle_fail_suite": oracle_res,
-        "kill_gate_0_pass": kill_gate_0_pass,
+        "kill_gate_0_discrete_pass": kill_gate_0_discrete_pass,
+        "sibling_factorial_fwer_calibrated": sibling_factorial_fwer_calibrated,
+        "long_mh_tail_fwer_calibrated": long_mh_tail_fwer_calibrated,
         "total_elapsed_sec": round(time.time() - t0, 2),
     }
 
@@ -725,7 +899,10 @@ def main() -> None:
         json.dump(payload, fh, indent=2)
 
     print(f"\nWrote {out_path}")
-    print(f"KILL GATE 0 PASS: {kill_gate_0_pass}")
+    print(
+        f"KILL GATE 0 (discrete + 4 oracle-fails): {kill_gate_0_discrete_pass} | "
+        f"factorial_FWER_ok={sibling_factorial_fwer_calibrated} | long_mh_tail_ok={long_mh_tail_fwer_calibrated}"
+    )
     print(
         f"  Discrete 300-rep (N=500): FWER@0.05={null_300['fwer_o2_05']:.4f} ({null_300['n_reps_sig_o2_05']}/300), "
         f"med_lam2={null_300['lambda_2_median']:.4f}, boundary_hits={null_300['boundary_pair_hits_05']}"
@@ -735,8 +912,12 @@ def main() -> None:
         f"med_lam2={null_small['lambda_2_median']:.4f}"
     )
     print(
+        f"  Long-MH Tail m>=3 100-rep (N=250): FWER@0.05={null_tail['fwer_o2_05']:.4f} ({null_tail['n_reps_sig_o2_05']}/100), "
+        f"med_lam2={null_tail['lambda_2_median']:.4f}, mean_N={null_tail['mean_n_fg_per_mh_bin']}"
+    )
+    print(
         f"  Factorial dd 100-rep (N=250x4): FWER@0.05={null_fact['fwer_o2_05']:.4f} ({null_fact['n_reps_sig_o2_05']}/100), "
-        f"med_lam2={null_fact['lambda_2_median']:.4f}"
+        f"med_lam2={null_fact['lambda_2_median']:.4f}, mean_N={null_fact['mean_n_per_cell_by_mh_bin']}"
     )
 
 

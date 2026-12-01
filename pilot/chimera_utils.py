@@ -319,7 +319,63 @@ def canonicalize_breakpoint_pair(
     )
 
 
+def map_bedpe_to_oriented_pair(
+    chrom1: str,
+    pos1: int,
+    bedpe_strand1: str,
+    chrom2: str,
+    pos2: int,
+    bedpe_strand2: str,
+) -> Tuple[str, int, str, str, int, str]:
+    """Map a PCAWG/standard BEDPE breakend pair to canonical (c_l, p_l, strand_l, c_r, p_r, strand_r).
+
+    PCAWG BEDPE convention:
+      - `bedpe_strand == '+'`: retained sequence is upstream (left) of `pos`.
+      - `bedpe_strand == '-'`: retained sequence is downstream (right) of `pos`.
+      - DEL = (+, -), DUP = (-, +), h2hINV = (+, +), t2tINV = (-, -).
+
+    Canonical end-ordering (Steer 18 fix):
+      1. First order the two breakends lexicographically by (chrom, pos, bedpe_strand) so
+         swapping end 1 and end 2 in the input ALWAYS yields the identical 64-mer output.
+      2. For tandem duplications `(-, +)`, place the downstream '+' breakend as L (entering
+         on '+') and the upstream '-' breakend as R (exiting on '+'), producing the natural
+         forward-strand head-to-tail junction `ref[:p2] + ref[p1:]`.
+      3. For all other orientations `(+, -)`, `(+, +)`, `(-, -)`, map:
+           strand_l = s1,  strand_r = ('-' if s2 == '+' else '+').
+    """
+    if bedpe_strand1 not in ("+", "-") or bedpe_strand2 not in ("+", "-"):
+        raise ValueError(f"Invalid BEDPE strands: {bedpe_strand1}, {bedpe_strand2}")
+
+    e1 = (chrom1, int(pos1), bedpe_strand1)
+    e2 = (chrom2, int(pos2), bedpe_strand2)
+    if e2 < e1:
+        e1, e2 = e2, e1
+
+    c1, p1, s1 = e1
+    c2, p2, s2 = e2
+
+    if s1 == "-" and s2 == "+":
+        # Tandem duplication: forward-strand head-to-tail join ref[:p2] -> ref[p1:]
+        return (c2, p2, "+", c1, p1, "+")
+
+    strand_l = s1
+    strand_r = "-" if s2 == "+" else "+"
+    return (c1, p1, strand_l, c2, p2, strand_r)
+
+
+VALID_DATASETS = frozenset({
+    "pcawg_sv",
+    "pcawg_indel",
+    "s1_end_seq",
+    "circlebase_human",
+    "circlebase_mouse",
+    "cresil_human",
+})
+DONOR_GATED_DATASETS = frozenset({"pcawg_sv", "pcawg_indel"})
+
+
 def assign_junction_split(
+    dataset: str,
     chrom_l: str,
     chrom_r: str,
     dev_chroms: Set[str],
@@ -329,35 +385,61 @@ def assign_junction_split(
     dev_donors: Optional[Set[str]] = None,
     val_dev_donors: Optional[Set[str]] = None,
     vault_donors: Optional[Set[str]] = None,
+    sample_id: Optional[str] = None,
+    vault_samples: Optional[Set[str]] = None,
 ) -> str:
-    """Enforce Steer 6 split & VAULT_FINAL seal rules deterministically.
+    """Enforce Steers 6 & 16 split & VAULT_FINAL seal rules deterministically.
+
+    `dataset` is MANDATORY and must be in VALID_DATASETS:
+      - 'circlebase_mouse': 100% VAULT_FINAL regardless of chromosome (Steer 16 fix).
+      - 'pcawg_sv' / 'pcawg_indel': `donor_id` AND all 3 donor sets are MANDATORY
+        (raises ValueError if omitted — a TCGA junction without donor_id can NEVER
+        silently return 'DEV'!).
+      - 's1_end_seq' / 'circlebase_human' / 'cresil_human': chromosome-gated, plus
+        optional `sample_id in vault_samples` seals held-out long-read cohorts.
 
     Returns one of: 'DEV', 'VAL_DEV', 'VAULT_FINAL', 'SEALED', 'EXCLUDED'.
-    Any junction with EITHER anchor on a VAULT_FINAL chromosome OR from a VAULT_FINAL
-    donor returns 'VAULT_FINAL' (if double-matched) or 'SEALED' (never 'DEV'/'VAL_DEV').
     """
+    if dataset not in VALID_DATASETS:
+        raise ValueError(f"Unknown dataset '{dataset}'; expected one of {sorted(VALID_DATASETS)}")
+
+    # 100% of Mouse CircleBase V2 is strictly sealed in VAULT_FINAL (SPLIT_PROTOCOL.md)
+    if dataset == "circlebase_mouse":
+        return "VAULT_FINAL"
+
+    if dataset in DONOR_GATED_DATASETS:
+        if not donor_id:
+            raise ValueError(f"donor_id is mandatory for donor-gated dataset '{dataset}'")
+        if dev_donors is None or val_dev_donors is None or vault_donors is None:
+            raise ValueError(f"dev_donors, val_dev_donors, and vault_donors are mandatory for '{dataset}'")
+
     c_l = chrom_l if chrom_l.startswith("chr") else f"chr{chrom_l}"
     c_r = chrom_r if chrom_r.startswith("chr") else f"chr{chrom_r}"
 
     touches_vault_chrom = (c_l in vault_chroms) or (c_r in vault_chroms)
     is_vault_donor = (donor_id is not None) and (vault_donors is not None) and (donor_id in vault_donors)
+    is_vault_sample = (sample_id is not None) and (vault_samples is not None) and (sample_id in vault_samples)
 
-    if touches_vault_chrom or is_vault_donor:
+    if touches_vault_chrom or is_vault_donor or is_vault_sample:
         both_vault_chrom = (c_l in vault_chroms) and (c_r in vault_chroms)
-        if both_vault_chrom and (donor_id is None or is_vault_donor):
-            return "VAULT_FINAL"
+        if dataset in DONOR_GATED_DATASETS:
+            if both_vault_chrom and is_vault_donor:
+                return "VAULT_FINAL"
+            return "SEALED"
+        if both_vault_chrom or is_vault_sample:
+            return "VAULT_FINAL" if both_vault_chrom else "SEALED"
         return "SEALED"
 
     # Both anchors must lie in the SAME open autosomal split (excludes chrX/Y/M and cross-split)
     if (c_l in dev_chroms) and (c_r in dev_chroms):
-        if donor_id is None or (dev_donors is not None and donor_id in dev_donors):
-            return "DEV"
-        return "EXCLUDED"
+        if dataset in DONOR_GATED_DATASETS:
+            return "DEV" if donor_id in dev_donors else "EXCLUDED"
+        return "DEV"
 
     if (c_l in val_dev_chroms) and (c_r in val_dev_chroms):
-        if donor_id is None or (val_dev_donors is not None and donor_id in val_dev_donors):
-            return "VAL_DEV"
-        return "EXCLUDED"
+        if dataset in DONOR_GATED_DATASETS:
+            return "VAL_DEV" if donor_id in val_dev_donors else "EXCLUDED"
+        return "VAL_DEV"
 
     return "EXCLUDED"
 

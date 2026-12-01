@@ -193,8 +193,10 @@ def classify_nonb_pair(
             ("TRANS_WC", cos_wc),
             ("TRANS_RY", cos_ry),
             ("TRANS_ALT_RY", -cos_ry),
+            ("TRANS_G4_HOMOPAIR", cos_g4),
             ("DEPLETED_ID", -cos_id),
             ("DEPLETED_WC", -cos_wc),
+            ("DEPLETED_G4", -cos_g4),
         ]
         scores.sort(key=lambda kv: kv[1], reverse=True)
         best_label, best_val = scores[0]
