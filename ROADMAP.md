@@ -1,0 +1,63 @@
+# Master Roadmap & Kill-Gate Registry — `WEFT-Chimera`
+
+> **State at 2026-12-01 (Read This First After Restart or Compaction):**
+> - **Phase:** Initial repository scaffold complete (`CP0` not yet started).
+> - **AUDIT_DEBT:** `GREEN` (see `AUDIT_STATE.md`).
+> - **Frozen Foundation Binary:** `/home/oliver/code/WEFT/rust/target/release/weft` (`v1.0.0`, read-only).
+> - **Shared Reference Cache:** `/home/oliver/data/weft_shared/` & `/home/oliver/code/WEFT/data/` (check before downloading anything!).
+> - **Standing Rule:** Zero CRISPR real-data analyses. Local ceiling `<= 12T / 1h` (escalate larger jobs to AWS EC2 spot).
+
+---
+
+## Stage 1 — Zero-Rust Fast-Kill Funnel (`CP0` → `CP1`)
+
+### Checkpoint `CP0` — Design, 3-Way Locked Splits & Real-Genome Null-Oracle Lock
+- [ ] Populate & SHA256-hash `splits/SPLIT_PROTOCOL.md` (`DEV` / `VAL_DEV` / `VAULT_FINAL`) **before inspecting any positive discovery data**.
+- [ ] Verify shared local references (`/home/oliver/data/weft_shared/`) and stage minimal Stage-1 datasets (`<= 15 GB` local scratch; escalate larger downloads to AWS).
+- [ ] Build & run the **real-genome exchangeable null panel + oracle-fail tests**:
+  - 300-replicate exchangeable real-`hg38` paired-locus null (non-overlapping, RepeatMasker-masked, matched on span `D ± 10%`, GC, & exact MH length `m`) + oracle-fail checks (untrimmed left-aligned MH & unstratified Alu–Alu MUST fail!).
+- [ ] Benchmark trivial baseline + comparator positive control (`docs/DEV_INSIGHTS.md` §3.5).
+- [ ] **HALT (`AUDIT_DEBT = RED`):** Commit named `CP0` snapshot, write `docs/audit/HANDOFF_CP0.md`, and wait for Claude Fable audit + O.J.R. triage before touching real positive data.
+
+### Checkpoint `CP1` — 48-Hour Real-Data Kill-Gate Smoke Panel (`DEV` Split Only)
+- [ ] Execute Stage-1 smoke tests using **Frozen `WEFT v1.0.0` binary (`L=64` split `32 || 32`) + thin Python wrappers (ZERO Rust forks in Stage 1)**:
+1. **S1-END-seq (`GSE204808`):** Recover BOTH `WC` cruciform & `mirror` H-DNA anti-diagonals at FWER `< 0.01` (`RNAfold` near zero on mirror subset).
+2. **PCAWG HRD vs. HRP `dd` (MH-trimmed, `m`-stratified, RepeatMasker-masked):** FWER `< 0.01` `trans-(L, R)` interrupted-microhomology or `cis` snap-back pairs.
+3. **CircleBase V2 Tumor vs. Normal `dd`:** `>= 50%` of top short-read pairs replicate in sign (`r > 0.7`) in independent long-read CReSIL junctions.
+*(Fallback if Gate 2 fails: `Intasome-WEFT` on RID v2.0 HIV/MLV naked DNA + SB100X.)*
+- [ ] Evaluate every pre-registered Hard Kill Criterion in `docs/BLUEPRINT.md` honestly (zero moving goalposts!).
+- [ ] **HALT (`AUDIT_DEBT = RED`):** Commit named `CP1` snapshot, write `docs/audit/HANDOFF_CP1.md`, and obtain Go / Pivot / Kill sign-off from O.J.R. + Claude Fable.
+  - *If KILLED:* Write 1-page `KILL_REPORT.md` and archive cleanly.
+  - *If GO:* Unlock Stage 2 below.
+
+---
+
+## Stage 2 — Specialized Engine & Full Discovery (`CP2` → `CP3`, Survivors Only)
+
+### Checkpoint `CP2` — Core Engine Build & Sibling-Mode Parity
+- [ ] Implement/pin Stage-2 engine: **Shared `~/code/weft-core` crate + 4-subspace Non-B algebraic projector & cross-junction bridge Order-3**.
+- [ ] Verify `< 1e-8` numerical parity against Python reference, sibling-mode consistency across all test modes, and E6 multi-screen real-genome BH calibration.
+- [ ] **HALT (`AUDIT_DEBT = RED`):** Write `docs/audit/HANDOFF_CP2.md` before launching full discovery sweeps.
+
+### Checkpoint `CP3` — Full `DEV` + `VAL_DEV` Discovery, Comparators & Power Certificates
+- [ ] Run full discovery & comparator benchmarks on `DEV` + `VAL_DEV` (escalating `> 12T × 1h` / `> 10 GB` VRAM / `> 15 GB` data jobs to AWS spot).
+- [ ] Generate Fisher power / `MDE_80%` certificates and confounder ablations; verify zero hard-coded branches and purge all stale claims from `ROADMAP.md`.
+- [ ] **HALT (`AUDIT_DEBT = RED`):** Write `docs/audit/HANDOFF_CP3.md`. **DO NOT unseal `VAULT_FINAL` until `CP3` clears!**
+
+---
+
+## Stage 3 — `VAULT_FINAL` Confirmation & Release Trio (`CP4` → Master Hub)
+
+### Checkpoint `CP4` — Single-Shot `VAULT_FINAL` Confirmation + Sense & Equation Audit
+- [ ] Freeze binary/parameters, tag pre-release, and run **once** on untouched `VAULT_FINAL`.
+- [ ] Draft the **3-Artifact Release Trio**:
+  - [ ] Technical Report (`paper/weft_chimera_technical_report.pdf` + `manuscript.tex` / `manuscript.md` / `tables.md`)
+  - [ ] Development & Process Report (`paper/weft_chimera_process_report.pdf` + `process_report.tex`)
+  - [ ] Interactive GitHub Pages Showcase Site (`explainer/index.html` + `.github/workflows/pages.yml`, verifying every Methods equation against code)
+- [ ] **HALT (`AUDIT_DEBT = RED`):** Final Sense Audit, figure-to-artifact numerical check, and equation-to-code audit via `docs/audit/HANDOFF_CP4.md`.
+- [ ] Tag `v1.0.0`, deploy GitHub Pages, and register link in the master `WEFT` Hub!
+
+---
+
+## Changelog
+- **2026-12-01:** Initialized repository from `WEFT/adventures/META_PLAN.md` & `docs/BLUEPRINT.md` (`CP0` ready).
