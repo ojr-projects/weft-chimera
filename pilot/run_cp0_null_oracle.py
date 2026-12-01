@@ -24,10 +24,9 @@ writing `results/cp0_null_oracle.json`:
        - B : Single-factor isolation of RepeatMasker masking holding `trim_mh=True` & m-stratification
              constant on real hg38 homologous-core Alu-Alu NAHR (`discrete`).
        - C : Clonal duplication per donor: C1=exact clones (k=0), C2=real ±1..7 bp shifted clones.
-       - D : Sibling-mode `weft factorial` (`dd`) shared-support oracle-fail (Steer 14): both full
-             MH-shift contrast AND single-factor `trim_mh` isolation inside constant `m3plus` with
-             shared support (50%/50% vs 10%/90%), proving `factorial` fails when untrimmed and
-             clears cleanly when trimmed.
+       - D : Sibling-mode `weft factorial` (`dd`) shared-support oracle-fail (Steer 14): single-factor
+             `trim_mh` isolation inside constant `m3plus` with shared support (50%/50% vs 10%/90%),
+             proving `factorial` fails when untrimmed and clears cleanly when trimmed.
 """
 
 from __future__ import annotations

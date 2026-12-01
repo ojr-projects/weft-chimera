@@ -46,6 +46,7 @@ All manifests verified via `sha256sum -c splits/SHA256SUMS.txt`.
 | `VAL_DEV` | Internal replication & CP1–CP3 audit follow-ups | `splits/val_dev_manifest.json` | 6 chroms / 622 ICGC donors (661 aliquots) | `WEFT-Chimera-CP0-20261201` (`donor_unique_id` hash ≥ 0.65) | `7cd9c53cb9501585b4bcab02b851467add051728f5200160d63ded1655a976eb` | `OPEN (CP1+)` |
 | `VAULT_FINAL` | Single-shot untouched final confirmation | `splits/vault_final_manifest.json` | 11 even chroms / 822 TCGA donors (822 aliquots) | All even autosomes + 100% TCGA + Mouse | `c42857a4d45ac059e66d8eccce50ce651272c733bca17b26e200d5697b000d0a` | **`SEALED (UNLOCK ONLY POST-CP3)`** |
 | `GSE204808` | S1-END-seq GEO supplementary file inventory | `splits/gse204808_filelist.json` | 110 files | NCBI GEO HTTPS metadata snapshot | `8a7cafd581eb11ee230d445e6884893c39174915391323a0dc55aebea34b461f` | `METADATA ONLY` |
+| `eccDNA` | Pre-coordinate lock for `GSE292750` (37 Circle-seq samples) & `NanoCircle` long-read split (Fable CP1 Note 2) | `splits/eccdna_manifest.json` | 37 short-read samples + 17,042 long-read rows | `weft-chimera-eccdna-v1` SHA256 sample split + chrom-disjoint long-read | `f64bf674d166b239c1eb9de954d4c65622109b7ff46d448b4ffe9140fba1d3e2` | `DEV OPEN / VAULT SEALED` |
 
 ## Verified Stage-1 Public Dataset Endpoints
 - **PCAWG Consensus SVs (ICGC, 4.58 MB, staged read-only at `~/data/weft_shared/pcawg/consensus_sv/`):**

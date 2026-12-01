@@ -1,0 +1,184 @@
+{
+  "protocol_version": "1.0-cp1-pre-coordinate-lock",
+  "rule": "Fable CP1 Note 2: locked strictly before inspecting any GSE292750 or NanoCircle coordinates",
+  "gse292750_shortread_circleseq_hg38": {
+    "DEV_samples": {
+      "PCa": [
+        [
+          "GSM8864635",
+          "PCa_9"
+        ],
+        [
+          "GSM8864627",
+          "PCa_1"
+        ],
+        [
+          "GSM8864632",
+          "PCa_6"
+        ],
+        [
+          "GSM8864643",
+          "PCa_17"
+        ],
+        [
+          "GSM8864642",
+          "PCa_16"
+        ],
+        [
+          "GSM8864630",
+          "PCa_4"
+        ],
+        [
+          "GSM8864645",
+          "PCa_19"
+        ],
+        [
+          "GSM8864631",
+          "PCa_5"
+        ],
+        [
+          "GSM8864637",
+          "PCa_11"
+        ],
+        [
+          "GSM8864639",
+          "PCa_13"
+        ]
+      ],
+      "NC_male": [
+        [
+          "GSM8864623",
+          "NC_13"
+        ],
+        [
+          "GSM8864621",
+          "NC_11"
+        ],
+        [
+          "GSM8864619",
+          "NC_9"
+        ],
+        [
+          "GSM8864617",
+          "NC_7"
+        ]
+      ],
+      "NC_female": [
+        [
+          "GSM8864626",
+          "NC_16"
+        ],
+        [
+          "GSM8864612",
+          "NC_2"
+        ],
+        [
+          "GSM8864620",
+          "NC_10"
+        ],
+        [
+          "GSM8864624",
+          "NC_14"
+        ]
+      ]
+    },
+    "VAL_DEV_samples": {
+      "PCa": [
+        [
+          "GSM8864633",
+          "PCa_7"
+        ],
+        [
+          "GSM8864638",
+          "PCa_12"
+        ],
+        [
+          "GSM8864636",
+          "PCa_10"
+        ],
+        [
+          "GSM8864644",
+          "PCa_18"
+        ],
+        [
+          "GSM8864634",
+          "PCa_8"
+        ]
+      ],
+      "NC_male": [
+        [
+          "GSM8864615",
+          "NC_5"
+        ]
+      ],
+      "NC_female": [
+        [
+          "GSM8864618",
+          "NC_8"
+        ],
+        [
+          "GSM8864622",
+          "NC_12"
+        ]
+      ]
+    },
+    "VAULT_FINAL_samples": {
+      "PCa": [
+        [
+          "GSM8864646",
+          "PCa_20"
+        ],
+        [
+          "GSM8864641",
+          "PCa_15"
+        ],
+        [
+          "GSM8864629",
+          "PCa_3"
+        ],
+        [
+          "GSM8864628",
+          "PCa_2"
+        ],
+        [
+          "GSM8864640",
+          "PCa_14"
+        ],
+        [
+          "GSM8864647",
+          "PCa_21"
+        ]
+      ],
+      "NC_male": [
+        [
+          "GSM8864614",
+          "NC_4"
+        ],
+        [
+          "GSM8864616",
+          "NC_6"
+        ]
+      ],
+      "NC_female": [
+        [
+          "GSM8864611",
+          "NC_1"
+        ],
+        [
+          "GSM8864613",
+          "NC_3"
+        ],
+        [
+          "GSM8864625",
+          "NC_15"
+        ]
+      ]
+    }
+  },
+  "nanocircle_longread_circlebasev2": {
+    "source_file": "CircleBase V2 assets/download/library_type/NanoCircle.tsv.gz",
+    "pubmed_id": "34951964",
+    "n_rows_total": 17042,
+    "split_axis": "chromosome-disjoint (single cohort, no per-donor sample column): DEV=chr1,3,5,7,9; VAL_DEV=chr11,13,15,17,19,21; VAULT_FINAL=even autosomes"
+  }
+}

@@ -1,0 +1,633 @@
+{
+  "weft_bin": "/home/oliver/code/WEFT/rust/target/release/weft",
+  "genome_build_verified": "hg19 (chr1=249250621)",
+  "dev_chroms": [
+    "chr1",
+    "chr3",
+    "chr5",
+    "chr7",
+    "chr9"
+  ],
+  "km12_all_vs_bg": {
+    "n_fg": 2500,
+    "n_bg": 5000,
+    "lambda_1": 32.089298,
+    "lambda_2": 14.677024,
+    "sig_005_o1": 47,
+    "sig_001_o2": 1672,
+    "sig_001_class_counts": {
+      "HDNA_RY_TRACT": 324,
+      "IDENTITY": 268,
+      "OTHER": 996,
+      "G4_HOMOPAIR": 81,
+      "WC_CRUCIFORM": 3
+    },
+    "sig_001_antidiag_counts": {
+      "HDNA_RY_TRACT": 47,
+      "OTHER": 128,
+      "G4_HOMOPAIR": 19,
+      "IDENTITY": 25
+    },
+    "top_by_class": {
+      "HDNA_RY_TRACT": {
+        "pair": [
+          43,
+          45
+        ],
+        "g2": 685.12,
+        "p_emp": 0.000999000999,
+        "p_adj": 2.97786389e-105,
+        "cos_WC": -0.382,
+        "cos_id": 0.764,
+        "cos_RY": 0.868,
+        "c_RY": 2.095,
+        "is_antidiag": false
+      },
+      "IDENTITY": {
+        "pair": [
+          46,
+          50
+        ],
+        "g2": 820.49,
+        "p_emp": 0.000999000999,
+        "p_adj": 8.05635656e-127,
+        "cos_WC": -0.298,
+        "cos_id": 0.961,
+        "cos_RY": 0.706,
+        "c_RY": 1.841,
+        "is_antidiag": false
+      },
+      "OTHER": {
+        "pair": [
+          46,
+          48
+        ],
+        "g2": 677.82,
+        "p_emp": 0.000999000999,
+        "p_adj": 4.32374253e-104,
+        "cos_WC": -0.45,
+        "cos_id": 0.837,
+        "cos_RY": 0.844,
+        "c_RY": 1.987,
+        "is_antidiag": false
+      },
+      "G4_HOMOPAIR": {
+        "pair": [
+          33,
+          60
+        ],
+        "g2": 177.87,
+        "p_emp": 0.000999000999,
+        "p_adj": 1.93419152e-24,
+        "cos_WC": 0.184,
+        "cos_id": 0.356,
+        "cos_RY": 0.28,
+        "c_RY": 0.373,
+        "is_antidiag": false
+      },
+      "WC_CRUCIFORM": {
+        "pair": [
+          57,
+          58
+        ],
+        "g2": 457.4,
+        "p_emp": 0.000999000999,
+        "p_adj": 5.65917144e-69,
+        "cos_WC": 0.773,
+        "cos_id": -0.261,
+        "cos_RY": -0.231,
+        "c_RY": -0.401,
+        "is_antidiag": false
+      }
+    }
+  },
+  "km12_TA_subset_vs_bg": {
+    "n_fg": 1078,
+    "n_bg": 2156,
+    "lambda_1": 51.404011,
+    "lambda_2": 11.083156,
+    "sig_005_o1": 49,
+    "sig_001_o2": 1381,
+    "sig_001_class_counts": {
+      "IDENTITY": 254,
+      "OTHER": 832,
+      "Z_DNA_ALT_RY": 162,
+      "WC_CRUCIFORM": 6,
+      "DEPLETED_WC": 21,
+      "HDNA_RY_TRACT": 94,
+      "DEPLETED_ID": 11,
+      "DEPLETED_G4": 1
+    },
+    "sig_001_antidiag_counts": {
+      "OTHER": 106,
+      "DEPLETED_WC": 3,
+      "WC_CRUCIFORM": 2,
+      "DEPLETED_ID": 2,
+      "Z_DNA_ALT_RY": 18,
+      "HDNA_RY_TRACT": 6,
+      "IDENTITY": 22
+    },
+    "top_by_class": {
+      "IDENTITY": {
+        "pair": [
+          46,
+          48
+        ],
+        "g2": 726.05,
+        "p_emp": 0.000999000999,
+        "p_adj": 5.99489173e-111,
+        "cos_WC": -0.622,
+        "cos_id": 0.935,
+        "cos_RY": 0.722,
+        "c_RY": 3.711,
+        "is_antidiag": false
+      },
+      "OTHER": {
+        "pair": [
+          50,
+          51
+        ],
+        "g2": 828.58,
+        "p_emp": 0.000999000999,
+        "p_adj": 3.59111428e-127,
+        "cos_WC": 0.8,
+        "cos_id": -0.482,
+        "cos_RY": -0.763,
+        "c_RY": -3.134,
+        "is_antidiag": false
+      },
+      "Z_DNA_ALT_RY": {
+        "pair": [
+          49,
+          50
+        ],
+        "g2": 780.01,
+        "p_emp": 0.000999000999,
+        "p_adj": 1.74215028e-119,
+        "cos_WC": 0.649,
+        "cos_id": -0.426,
+        "cos_RY": -0.775,
+        "c_RY": -3.484,
+        "is_antidiag": false
+      },
+      "WC_CRUCIFORM": {
+        "pair": [
+          13,
+          14
+        ],
+        "g2": 169.92,
+        "p_emp": 0.000999000999,
+        "p_adj": 5.81209774e-23,
+        "cos_WC": 0.793,
+        "cos_id": -0.45,
+        "cos_RY": -0.684,
+        "c_RY": -1.243,
+        "is_antidiag": false
+      },
+      "DEPLETED_WC": {
+        "pair": [
+          26,
+          42
+        ],
+        "g2": 266.7,
+        "p_emp": 0.000999000999,
+        "p_adj": 2.83600748e-38,
+        "cos_WC": -0.904,
+        "cos_id": 0.569,
+        "cos_RY": 0.802,
+        "c_RY": 2.206,
+        "is_antidiag": false
+      },
+      "HDNA_RY_TRACT": {
+        "pair": [
+          35,
+          47
+        ],
+        "g2": 465.29,
+        "p_emp": 0.000999000999,
+        "p_adj": 1.08013755e-69,
+        "cos_WC": -0.578,
+        "cos_id": 0.716,
+        "cos_RY": 0.892,
+        "c_RY": 3.133,
+        "is_antidiag": false
+      },
+      "DEPLETED_ID": {
+        "pair": [
+          38,
+          59
+        ],
+        "g2": 321.37,
+        "p_emp": 0.000999000999,
+        "p_adj": 6.35585858e-47,
+        "cos_WC": 0.431,
+        "cos_id": -0.909,
+        "cos_RY": -0.774,
+        "c_RY": -1.922,
+        "is_antidiag": false
+      },
+      "DEPLETED_G4": {
+        "pair": [
+          17,
+          53
+        ],
+        "g2": 51.25,
+        "p_emp": 0.000999000999,
+        "p_adj": 0.000346717282,
+        "cos_WC": 0.029,
+        "cos_id": -0.628,
+        "cos_RY": -0.143,
+        "c_RY": -0.352,
+        "is_antidiag": false
+      }
+    }
+  },
+  "km12_no_TAn_vs_bg": {
+    "n_fg": 1422,
+    "n_bg": 2844,
+    "lambda_1": 5.01983,
+    "lambda_2": 7.908835,
+    "sig_005_o1": 19,
+    "sig_001_o2": 1811,
+    "sig_001_class_counts": {
+      "HDNA_RY_TRACT": 1259,
+      "OTHER": 407,
+      "IDENTITY": 145
+    },
+    "sig_001_antidiag_counts": {
+      "HDNA_RY_TRACT": 188,
+      "OTHER": 48,
+      "IDENTITY": 11
+    },
+    "top_by_class": {
+      "HDNA_RY_TRACT": {
+        "pair": [
+          60,
+          62
+        ],
+        "g2": 171.13,
+        "p_emp": 0.000999000999,
+        "p_adj": 4.28508223e-27,
+        "cos_WC": -0.364,
+        "cos_id": 0.583,
+        "cos_RY": 0.941,
+        "c_RY": 1.682,
+        "is_antidiag": false
+      },
+      "OTHER": {
+        "pair": [
+          47,
+          51
+        ],
+        "g2": 190.92,
+        "p_emp": 0.000999000999,
+        "p_adj": 8.567138e-31,
+        "cos_WC": -0.238,
+        "cos_id": 0.934,
+        "cos_RY": 0.674,
+        "c_RY": 1.195,
+        "is_antidiag": false
+      },
+      "IDENTITY": {
+        "pair": [
+          52,
+          56
+        ],
+        "g2": 203.32,
+        "p_emp": 0.000999000999,
+        "p_adj": 4.11513187e-33,
+        "cos_WC": -0.12,
+        "cos_id": 0.865,
+        "cos_RY": 0.733,
+        "c_RY": 1.369,
+        "is_antidiag": false
+      }
+    }
+  },
+  "gm15850_dmso_no_TAn_vs_bg": {
+    "n_fg": 2474,
+    "n_bg": 4948,
+    "lambda_1": 3.834102,
+    "lambda_2": 21.315462,
+    "sig_005_o1": 10,
+    "sig_001_o2": 2016,
+    "sig_001_class_counts": {
+      "HDNA_RY_TRACT": 1672,
+      "IDENTITY": 62,
+      "OTHER": 282
+    },
+    "sig_001_antidiag_counts": {
+      "HDNA_RY_TRACT": 235,
+      "OTHER": 30,
+      "IDENTITY": 6
+    },
+    "top_by_class": {
+      "HDNA_RY_TRACT": {
+        "pair": [
+          43,
+          45
+        ],
+        "g2": 294.26,
+        "p_emp": 0.000999000999,
+        "p_adj": 2.21912122e-13,
+        "cos_WC": -0.526,
+        "cos_id": 0.26,
+        "cos_RY": 0.929,
+        "c_RY": 1.614,
+        "is_antidiag": false
+      },
+      "IDENTITY": {
+        "pair": [
+          41,
+          45
+        ],
+        "g2": 371.35,
+        "p_emp": 0.000999000999,
+        "p_adj": 1.34041313e-14,
+        "cos_WC": -0.388,
+        "cos_id": 0.915,
+        "cos_RY": 0.807,
+        "c_RY": 1.469,
+        "is_antidiag": false
+      },
+      "OTHER": {
+        "pair": [
+          40,
+          44
+        ],
+        "g2": 369.76,
+        "p_emp": 0.000999000999,
+        "p_adj": 1.41185638e-14,
+        "cos_WC": -0.49,
+        "cos_id": 0.913,
+        "cos_RY": 0.795,
+        "c_RY": 1.462,
+        "is_antidiag": false
+      }
+    }
+  },
+  "gm15851_no_TAn_vs_bg": {
+    "n_fg": 2496,
+    "n_bg": 4992,
+    "lambda_1": 1.014702,
+    "lambda_2": 1.988025,
+    "sig_005_o1": 0,
+    "sig_001_o2": 24,
+    "sig_001_class_counts": {
+      "HDNA_RY_TRACT": 16,
+      "OTHER": 7,
+      "IDENTITY": 1
+    },
+    "sig_001_antidiag_counts": {},
+    "top_by_class": {
+      "HDNA_RY_TRACT": {
+        "pair": [
+          41,
+          63
+        ],
+        "g2": 53.83,
+        "p_emp": 0.000999000999,
+        "p_adj": 8.9587293e-05,
+        "cos_WC": -0.391,
+        "cos_id": 0.44,
+        "cos_RY": 0.942,
+        "c_RY": 0.694,
+        "is_antidiag": false
+      },
+      "OTHER": {
+        "pair": [
+          22,
+          63
+        ],
+        "g2": 54.24,
+        "p_emp": 0.000999000999,
+        "p_adj": 7.68286781e-05,
+        "cos_WC": -0.509,
+        "cos_id": 0.178,
+        "cos_RY": 0.557,
+        "c_RY": 0.409,
+        "is_antidiag": false
+      },
+      "IDENTITY": {
+        "pair": [
+          55,
+          63
+        ],
+        "g2": 53.6,
+        "p_emp": 0.000999000999,
+        "p_adj": 9.78779136e-05,
+        "cos_WC": 0.048,
+        "cos_id": 0.759,
+        "cos_RY": 0.594,
+        "c_RY": 0.43,
+        "is_antidiag": false
+      }
+    }
+  },
+  "km12_msi_vs_gm15850_mss": {
+    "n_fg": 2500,
+    "n_bg": 2500,
+    "lambda_1": 65.020507,
+    "lambda_2": 9.910591,
+    "sig_005_o1": 34,
+    "sig_001_o2": 708,
+    "sig_001_class_counts": {
+      "Z_DNA_ALT_RY": 138,
+      "OTHER": 393,
+      "WC_CRUCIFORM": 76,
+      "IDENTITY": 101
+    },
+    "sig_001_antidiag_counts": {
+      "OTHER": 52,
+      "Z_DNA_ALT_RY": 15,
+      "IDENTITY": 9,
+      "WC_CRUCIFORM": 1
+    },
+    "top_by_class": {
+      "Z_DNA_ALT_RY": {
+        "pair": [
+          31,
+          32
+        ],
+        "g2": 474.21,
+        "p_emp": 0.000999000999,
+        "p_adj": 9.80635439e-25,
+        "cos_WC": 0.643,
+        "cos_id": -0.404,
+        "cos_RY": -0.754,
+        "c_RY": -1.597,
+        "is_antidiag": false
+      },
+      "OTHER": {
+        "pair": [
+          38,
+          39
+        ],
+        "g2": 577.17,
+        "p_emp": 0.000999000999,
+        "p_adj": 3.57391083e-31,
+        "cos_WC": 0.697,
+        "cos_id": -0.403,
+        "cos_RY": -0.622,
+        "c_RY": -1.417,
+        "is_antidiag": false
+      },
+      "WC_CRUCIFORM": {
+        "pair": [
+          50,
+          51
+        ],
+        "g2": 589.39,
+        "p_emp": 0.000999000999,
+        "p_adj": 6.15213125e-32,
+        "cos_WC": 0.773,
+        "cos_id": -0.461,
+        "cos_RY": -0.646,
+        "c_RY": -1.5,
+        "is_antidiag": false
+      },
+      "IDENTITY": {
+        "pair": [
+          41,
+          43
+        ],
+        "g2": 364.47,
+        "p_emp": 0.000999000999,
+        "p_adj": 7.14836796e-18,
+        "cos_WC": -0.04,
+        "cos_id": 0.848,
+        "cos_RY": 0.187,
+        "c_RY": 0.373,
+        "is_antidiag": false
+      }
+    }
+  },
+  "km12_msi_vs_gm15851_mss": {
+    "n_fg": 2500,
+    "n_bg": 2500,
+    "lambda_1": 70.979446,
+    "lambda_2": 8.860356,
+    "sig_005_o1": 30,
+    "sig_001_o2": 687,
+    "sig_001_class_counts": {
+      "HDNA_RY_TRACT": 8,
+      "IDENTITY": 239,
+      "OTHER": 428,
+      "WC_CRUCIFORM": 12
+    },
+    "sig_001_antidiag_counts": {
+      "IDENTITY": 24,
+      "OTHER": 37,
+      "HDNA_RY_TRACT": 1
+    },
+    "top_by_class": {
+      "HDNA_RY_TRACT": {
+        "pair": [
+          35,
+          49
+        ],
+        "g2": 250.88,
+        "p_emp": 0.000999000999,
+        "p_adj": 3.15786265e-09,
+        "cos_WC": -0.276,
+        "cos_id": 0.749,
+        "cos_RY": 0.863,
+        "c_RY": 1.553,
+        "is_antidiag": false
+      },
+      "IDENTITY": {
+        "pair": [
+          46,
+          50
+        ],
+        "g2": 436.84,
+        "p_emp": 0.000999000999,
+        "p_adj": 4.95135711e-19,
+        "cos_WC": -0.231,
+        "cos_id": 0.917,
+        "cos_RY": 0.633,
+        "c_RY": 1.369,
+        "is_antidiag": false
+      },
+      "OTHER": {
+        "pair": [
+          45,
+          46
+        ],
+        "g2": 470.32,
+        "p_emp": 0.000999000999,
+        "p_adj": 8.49790972e-21,
+        "cos_WC": 0.686,
+        "cos_id": -0.333,
+        "cos_RY": -0.418,
+        "c_RY": -0.86,
+        "is_antidiag": false
+      },
+      "WC_CRUCIFORM": {
+        "pair": [
+          43,
+          44
+        ],
+        "g2": 446.01,
+        "p_emp": 0.000999000999,
+        "p_adj": 1.62592423e-19,
+        "cos_WC": 0.805,
+        "cos_id": -0.216,
+        "cos_RY": -0.239,
+        "c_RY": -0.539,
+        "is_antidiag": false
+      }
+    }
+  },
+  "rnafold_dna_comparator": {
+    "km12_wc_cruciform_TA_subset": {
+      "n_fg": 500,
+      "n_bg": 500,
+      "viennarna_params": "DNA_Mathews2004",
+      "fg_mean_mfe": -9.166,
+      "bg_mean_mfe": -2.986,
+      "delta_mfe": -6.181,
+      "auroc": 0.9297,
+      "ttest_p": 1.0085128302945778e-151
+    },
+    "km12_hdna_no_TAn_subset": {
+      "n_fg": 500,
+      "n_bg": 500,
+      "viennarna_params": "DNA_Mathews2004",
+      "fg_mean_mfe": -5.403,
+      "bg_mean_mfe": -3.282,
+      "delta_mfe": -2.121,
+      "auroc": 0.5716,
+      "ttest_p": 2.0797335451152852e-16
+    },
+    "gm15850_dmso_hdna_no_TAn_subset": {
+      "n_fg": 500,
+      "n_bg": 500,
+      "viennarna_params": "DNA_Mathews2004",
+      "fg_mean_mfe": -2.64,
+      "bg_mean_mfe": -3.91,
+      "delta_mfe": 1.27,
+      "auroc": 0.269,
+      "ttest_p": 9.595392890711632e-09
+    },
+    "gm15851_hdna_no_TAn_subset": {
+      "n_fg": 500,
+      "n_bg": 500,
+      "viennarna_params": "DNA_Mathews2004",
+      "fg_mean_mfe": -4.419,
+      "bg_mean_mfe": -4.2,
+      "delta_mfe": -0.218,
+      "auroc": 0.4864,
+      "ttest_p": 0.25436064534686387
+    }
+  },
+  "kill_gate_1_components": {
+    "wc_cruciform_antidiag_km12_ta_fwer001": true,
+    "wc_cruciform_antidiag_msi_vs_mss_fwer001": true,
+    "hdna_mirror_antidiag_gm15850_noTAn_fwer001": true,
+    "hdna_mirror_antidiag_km12_noTAn_fwer001": true,
+    "rnafold_blind_on_mss_hdna_gm15850": true
+  },
+  "kill_gate_1_pass": true,
+  "elapsed_sec": 30.49
+}

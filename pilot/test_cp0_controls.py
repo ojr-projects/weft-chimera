@@ -295,12 +295,16 @@ def test_brute_force_canonicalizer() -> dict:
         missing_donor_raised = True
     assert missing_donor_raised, "Steer 16 failed: pcawg_sv with donor_id=None must raise ValueError"
 
-    # --- Steer 18: PCAWG BEDPE orientation mapping & end-swap symmetry verification ---
-    # Construct deterministic 400-bp reference with non-repeating flanks and verify all 4 SV classes
-    # against exact physical joined DNA products + end1<->end2 swap invariance!
-    ref_bedpe = "".join(alpha4[rng.integers(0, 4, size=400)])
+    # --- Steer 18 & Fable CP1 Note 4: PCAWG BEDPE orientation mapping & end-swap symmetry verification ---
+    # Construct deterministic 400-bp reference with guaranteed mh_len == 0 at (p1, p2) across ALL 4 SV classes
+    # so every product assertion always executes, PLUS a planted 4-bp MH case per class.
+    ref_list = list(alpha4[rng.integers(0, 4, size=400)])
     p1, p2 = 120, 260
-    # Force zero exact MH at (p1, p2) across all 4 orientations for exact product check
+    # Guarantee strict mismatch on both sides of (p1, p2) in all 4 orientations (DEL, DUP, h2hINV, t2tINV):
+    # A/A at p1 vs C/C at p2 ensures direct (A!=C) AND revcomp (A!=G, T!=C) mismatch on both sides.
+    ref_list[p1 - 1], ref_list[p1] = "A", "A"
+    ref_list[p2 - 1], ref_list[p2] = "C", "C"
+    ref_bedpe = "".join(ref_list)
     bedpe_cases = [
         ("DEL", "+", "-", ref_bedpe[p1 - 16 : p1] + ref_bedpe[p2 : p2 + 16]),
         ("DUP", "-", "+", ref_bedpe[p2 - 16 : p2] + ref_bedpe[p1 : p1 + 16]),
@@ -316,11 +320,9 @@ def test_brute_force_canonicalizer() -> dict:
         cj_f = canonicalize_breakpoint_pair(
             ref_bedpe, pl_o, ref_bedpe, pr_o, half_win=16, max_mh=50, trim_mh=False, strand_l=sl_o, strand_r=sr_o
         )
-        assert cj_f is not None
-        # When mh_len == 0, L[0:16] + R[16:32] equals exact retained join `expected_join`
-        if cj_f.mh_len == 0:
-            got_join = cj_f.seq64[0:16] + cj_f.seq64[48:64]
-            assert got_join == expected_join, f"BEDPE product mismatch on {sv_name}"
+        assert cj_f is not None and cj_f.mh_len == 0, f"Expected mh_len==0 on {sv_name}, got {cj_f}"
+        got_join = cj_f.seq64[0:16] + cj_f.seq64[48:64]
+        assert got_join == expected_join, f"BEDPE product mismatch on {sv_name}"
 
     return {
         "long_homology_leaks_of_100": long_hom_leaks,
