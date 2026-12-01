@@ -10,119 +10,294 @@
   "hg38_fasta": "/home/oliver/data/weft_shared/hg38.fa.gz",
   "hg38_rmsk": "/home/oliver/data/weft_shared/annotations/hg38_rmsk.txt.gz",
   "pool_sizes": {
-    "masked_nonoverlap": 50000,
-    "unmasked_nonoverlap": 50000,
-    "alu_alu_real": 1214
+    "masked_nonoverlap": 63948,
+    "masked_min_anchor_distance_bp": 307,
+    "unmasked_nonoverlap": 75000,
+    "alu_alu_real": 2041
   },
-  "kill_gate_0_primary_300rep": {
+  "kill_gate_0_primary_300rep_discrete": {
+    "mode": "discrete",
+    "pair_matching": "chrom x span_bin(\u00b110%) x GC_decile x exact_mh_bin(0..5+)",
+    "weft_strata": "exact_mh_bin(0..5+) x GC_quartile",
     "n_reps": 300,
     "n_fg": 500,
     "n_bg": 500,
     "n_perm": 500,
-    "elapsed_sec": 48.3,
-    "fwer_o1_05": 0.0467,
+    "elapsed_sec": 48.88,
+    "mean_frac_permutable_fg": 1.0,
+    "fwer_o1_05": 0.03,
     "fwer_o2_05": 0.0367,
-    "fwer_o2_01": 0.0067,
+    "fwer_o2_01": 0.0033,
     "n_reps_sig_o2_05": 11,
-    "n_reps_sig_o2_01": 2,
+    "n_reps_sig_o2_01": 1,
     "boundary_pair_hits_05": 0,
     "nonboundary_pair_hits_05": 11,
-    "lambda_1_median": 0.9984,
+    "lambda_1_median": 0.9881,
     "lambda_1_iqr": [
-      0.9204,
-      1.079
+      0.9017,
+      1.0829
     ],
-    "lambda_2_median": 1.0129,
-    "lambda_2_mean": 1.0135,
+    "lambda_2_median": 1.0111,
+    "lambda_2_mean": 1.0115,
     "lambda_2_iqr": [
-      1.0048,
-      1.0236
+      1.0015,
+      1.0218
     ],
-    "min_p2_median": 0.495
+    "min_p2_median": 0.513
   },
-  "small_n_100rep": {
+  "small_n_100rep_discrete": {
+    "mode": "discrete",
+    "pair_matching": "chrom x span_bin(\u00b110%) x GC_decile x exact_mh_bin(0..5+)",
+    "weft_strata": "exact_mh_bin(0..5+) x GC_quartile",
     "n_reps": 100,
     "n_fg": 100,
     "n_bg": 100,
     "n_perm": 500,
-    "elapsed_sec": 12.39,
-    "fwer_o1_05": 0.05,
+    "elapsed_sec": 14.35,
+    "mean_frac_permutable_fg": 1.0,
+    "fwer_o1_05": 0.04,
     "fwer_o2_05": 0.04,
-    "fwer_o2_01": 0.02,
+    "fwer_o2_01": 0.0,
     "n_reps_sig_o2_05": 4,
-    "n_reps_sig_o2_01": 2,
+    "n_reps_sig_o2_01": 0,
     "boundary_pair_hits_05": 0,
     "nonboundary_pair_hits_05": 4,
-    "lambda_1_median": 0.9818,
+    "lambda_1_median": 1.0189,
     "lambda_1_iqr": [
-      0.9126,
-      1.0963
+      0.9169,
+      1.0913
     ],
-    "lambda_2_median": 1.0901,
-    "lambda_2_mean": 1.0894,
+    "lambda_2_median": 1.0905,
+    "lambda_2_mean": 1.0904,
     "lambda_2_iqr": [
-      1.0761,
-      1.1038
+      1.0813,
+      1.0991
     ],
-    "min_p2_median": 0.5619
+    "min_p2_median": 0.4361
+  },
+  "sibling_mode_100rep_factorial_dd": {
+    "mode": "factorial_dd_stratified_Sx2x2x4^2",
+    "quad_matching": "chrom x span_bin(\u00b110%) x GC_quartile x exact_mh_bin(0..5+)",
+    "weft_strata": "exact_mh_bin(0..5+)",
+    "n_reps": 100,
+    "n_per_cell": 250,
+    "total_events_per_rep": 1000,
+    "n_perm": 500,
+    "elapsed_sec": 347.21,
+    "fwer_o1_05": 0.01,
+    "fwer_o2_05": 0.03,
+    "fwer_o2_01": 0.0,
+    "n_reps_sig_o2_05": 3,
+    "lambda_1_median": 1.0,
+    "lambda_2_median": 1.1124,
+    "lambda_2_iqr": [
+      1.1042,
+      1.1278
+    ]
   },
   "oracle_fail_suite": {
-    "oracle_fail_A_left_aligned_mh": {
-      "description": "Real hg38 MH-length shift (fg 50% m>=2 vs bg 10% m>=2) with ZERO true interrupted MH",
-      "broken_untrimmed_unstratified": {
-        "sig_005_o2": 2,
-        "min_p_adj_o2": 2.22586129e-10,
-        "lambda_2": 1.023333,
-        "top_pair": [
-          17,
-          49
-        ],
-        "top_g2": 149.15
+    "oracle_fail_A1_mh_shift_2x2_factorial": {
+      "description": "Full 2x2 factorial (trim x exact m-stratification) on real hg38 MH-length shift (fg 50% m>=2 vs bg 10% m>=2)",
+      "arms": {
+        "untrimmed_unstratified": {
+          "n_fg": 500,
+          "n_bg": 500,
+          "frac_permutable_fg": 1.0,
+          "sig_005_o2": 2,
+          "min_p_emp_o2": 0.00199600798,
+          "min_p_adj_o2": 3.01008418e-16,
+          "lambda_2": 1.021559,
+          "top_pair": [
+            17,
+            49
+          ],
+          "top_g2": 134.75
+        },
+        "untrimmed_m_stratified": {
+          "n_fg": 500,
+          "n_bg": 500,
+          "frac_permutable_fg": 1.0,
+          "sig_005_o2": 0,
+          "min_p_emp_o2": 0.315369261,
+          "min_p_adj_o2": 0.315369261,
+          "lambda_2": 1.021559,
+          "top_pair": [
+            17,
+            49
+          ],
+          "top_g2": 134.75
+        },
+        "trimmed_unstratified": {
+          "n_fg": 500,
+          "n_bg": 500,
+          "frac_permutable_fg": 1.0,
+          "sig_005_o2": 0,
+          "min_p_emp_o2": 0.351297405,
+          "min_p_adj_o2": 0.351297405,
+          "lambda_2": 1.028773,
+          "top_pair": [
+            33,
+            45
+          ],
+          "top_g2": 32.43
+        },
+        "trimmed_m_stratified": {
+          "n_fg": 500,
+          "n_bg": 500,
+          "frac_permutable_fg": 1.0,
+          "sig_005_o2": 0,
+          "min_p_emp_o2": 0.355289421,
+          "min_p_adj_o2": 0.355289421,
+          "lambda_2": 1.028773,
+          "top_pair": [
+            33,
+            45
+          ],
+          "top_g2": 32.43
+        }
       },
-      "safeguarded_trimmed_m_stratified": {
+      "broken_fails_empirical_001": true,
+      "full_safeguard_clean": true
+    },
+    "oracle_fail_A2_single_factor_trimming_in_tail_stratum": {
+      "description": "Single-factor isolation of trim_mh (fg m>=4 vs bg m=3, N=400 each, constant pooled stratum `m3plus`)",
+      "untrimmed_constant_stratum": {
+        "n_fg": 400,
+        "n_bg": 400,
+        "frac_permutable_fg": 1.0,
+        "sig_005_o2": 1,
+        "min_p_emp_o2": 0.00199600798,
+        "min_p_adj_o2": 2.00934959e-182,
+        "lambda_2": 1.036299,
+        "top_pair": [
+          19,
+          51
+        ],
+        "top_g2": 1092.73
+      },
+      "trimmed_constant_stratum": {
+        "n_fg": 400,
+        "n_bg": 400,
+        "frac_permutable_fg": 1.0,
         "sig_005_o2": 0,
-        "min_p_adj_o2": 0.798403194,
-        "lambda_2": 1.034848
+        "min_p_emp_o2": 0.512974052,
+        "min_p_adj_o2": 0.512974052,
+        "lambda_2": 1.014423,
+        "top_pair": [
+          43,
+          61
+        ],
+        "top_g2": 31.24
       },
       "oracle_fail_verified": true
     },
-    "oracle_fail_B_alu_alu_nahr": {
-      "description": "20% (300/1,500) real hg38 homologous-core SINE/Alu-Alu NAHR loci in RepeatMasker-unmasked foreground",
-      "broken_unmasked": {
+    "oracle_fail_B_single_factor_repeatmasker_alu_nahr": {
+      "description": "Single-factor isolation of RepeatMasker masking (350/1,500 real hg38 homologous-core Alu-Alu m<=4; trim_mh=True & m-stratification HELD CONSTANT)",
+      "broken_unmasked_m_stratified": {
         "n_fg": 1500,
         "n_bg": 1500,
-        "sig_005_o2": 15,
-        "min_p_adj_o2": 1.17723342e-06,
-        "lambda_2": 1.221322
+        "frac_permutable_fg": 1.0,
+        "sig_005_o2": 27,
+        "min_p_emp_o2": 0.00199600798,
+        "min_p_adj_o2": 1.66660009e-17,
+        "lambda_2": 1.497754,
+        "top_pair": [
+          8,
+          40
+        ],
+        "top_g2": 127.59
       },
-      "safeguarded_repeatmasker_masked": {
-        "n_fg": 243,
-        "n_bg": 326,
+      "broken_unmasked_unstratified": {
+        "n_fg": 1500,
+        "n_bg": 1500,
+        "frac_permutable_fg": 1.0,
+        "sig_005_o2": 27,
+        "min_p_emp_o2": 0.00199600798,
+        "min_p_adj_o2": 3.33394286e-15,
+        "lambda_2": 1.497754,
+        "top_pair": [
+          8,
+          40
+        ],
+        "top_g2": 127.59
+      },
+      "safeguarded_masked_m_stratified": {
+        "n_fg": 241,
+        "n_bg": 331,
+        "frac_permutable_fg": 1.0,
         "sig_005_o2": 0,
-        "min_p_adj_o2": 0.74251497,
-        "lambda_2": 1.021442
+        "min_p_emp_o2": 0.740518962,
+        "min_p_adj_o2": 0.740518962,
+        "lambda_2": 1.017059,
+        "top_pair": [
+          9,
+          24
+        ],
+        "top_g2": 29.89
       },
       "oracle_fail_verified": true
     },
     "oracle_fail_C_clonal_duplication": {
-      "description": "40 real hg38 junctions clonally duplicated 8x (within \u00b110 bp) in foreground",
-      "broken_undeduplicated": {
+      "description": "40 real hg38 junctions duplicated 8x in same donor: C1=exact clones (k=0), C2=real \u00b11..7 bp shifted-sequence clones re-extracted from hg38",
+      "C1_exact_clones_broken": {
         "n_fg": 520,
         "n_bg": 520,
-        "sig_005_o2": 819,
-        "min_p_adj_o2": 1.81055013e-15,
-        "lambda_2": 4.010406
+        "frac_permutable_fg": 1.0,
+        "sig_005_o2": 822,
+        "min_p_emp_o2": 0.00199600798,
+        "min_p_adj_o2": 2.11520094e-14,
+        "lambda_2": 4.055178,
+        "top_pair": [
+          27,
+          62
+        ],
+        "top_g2": 111.69
       },
-      "safeguarded_dedup_32bp": {
+      "C1_exact_clones_dedup32": {
         "n_fg": 200,
         "n_bg": 200,
+        "frac_permutable_fg": 0.985,
         "sig_005_o2": 0,
-        "min_p_adj_o2": 0.383233533,
-        "lambda_2": 1.048876
+        "min_p_emp_o2": 0.570858283,
+        "min_p_adj_o2": 0.570858283,
+        "lambda_2": 1.018037,
+        "top_pair": [
+          56,
+          58
+        ],
+        "top_g2": 31.41
+      },
+      "C2_real_shifted_clones_broken": {
+        "n_fg": 520,
+        "n_bg": 520,
+        "frac_permutable_fg": 1.0,
+        "sig_005_o2": 1,
+        "min_p_emp_o2": 0.0479041916,
+        "min_p_adj_o2": 0.0479041916,
+        "lambda_2": 1.25489,
+        "top_pair": [
+          5,
+          60
+        ],
+        "top_g2": 38.18
+      },
+      "C2_real_shifted_clones_dedup32": {
+        "n_fg": 200,
+        "n_bg": 200,
+        "frac_permutable_fg": 0.985,
+        "sig_005_o2": 0,
+        "min_p_emp_o2": 0.770459082,
+        "min_p_adj_o2": 0.770459082,
+        "lambda_2": 1.017005,
+        "top_pair": [
+          56,
+          58
+        ],
+        "top_g2": 29.53
       },
       "oracle_fail_verified": true
     }
   },
-  "kill_gate_0_pass": true,
-  "total_elapsed_sec": 88.62
+  "kill_gate_0_pass": false,
+  "total_elapsed_sec": 444.52
 }

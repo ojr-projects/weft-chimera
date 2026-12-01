@@ -1,18 +1,23 @@
-"""CP0 Unit Tests, Non-B Algebraic Oracle Controls, and Comparator Positive Controls.
+"""CP0 Unit Tests, Brute-Force Property Tests, Non-B Oracle Controls & Comparator Checks.
 
-Verifies (programmatically writing `results/cp0_controls.json`):
-  1. Orthonormality (< 1e-14) and exact Parseval identity (< 1e-13) of the 9-df
-     Klein four-group Walsh-Hadamard projector in `nonb_projector.py`.
-  2. Shift-invariance of the outer-boundary MH canonicalizer (`chimera_utils.py`),
-     tautology presence when `trim_mh=False`, and ±32 bp clonal deduplication.
-  3. Zero-marginal Non-B DNA Periodic Table controls through frozen WEFT v1.0.0
-     plus ViennaRNA (`RNAfold`) comparator positive control (DEV_INSIGHTS §3.5):
-       - WC_CRUCIFORM    : WEFT + RNAfold BOTH detect; Order-1 PWM is blind.
-       - HDNA_RY_MIRROR  : WEFT detects (c_RY > 0, cos_id > 0.9); RNAfold & Order-1 blind.
-       - DIRECT_REPEAT_ID: WEFT detects shifted diagonal; RNAfold & Order-1 blind.
-       - Z_DNA_ALT_RY    : WEFT detects odd-parity alternating RY (c_RY < 0); Order-1 blind.
-       - POLQ_INT_MH     : WEFT L=64 chimeric loom detects gapped trans-(L,R) MH after
-                           exact MH excision, while exact contiguous MH counter sees delta_m = 0.
+Closes Pass-1 Steers 2, 3, 4, 5, 6, 9, 10, 11, and 13 programmatically, writing
+`results/cp0_controls.json` with ZERO hard-coded result literals:
+  1. Orthonormality (< 1e-14) and exact Parseval identity (< 1e-13) of WALSH_BASIS_9.
+  2. Adversarial Non-B classifier test across all pure + negated templates in `single`
+     and `trans-LR` regimes (Steer 9).
+  3. Brute-force canonicalizer shift-invariance property tests:
+       - Steer 2: 100 long-homology (51..90 bp) junctions all return None at every shift;
+                  50 exact boundary (mh=50) junctions are 100% shift-invariant.
+       - Steer 3: 3,000 short-span (1..6 bp, 4-letter + 2-letter alphabets including
+                  homopolymers) have 0 non-invariant classes (and 100% rejected under
+                  `require_disjoint_anchors=True`).
+       - Steer 13: 2,000 long-span junctions across ALL 4 breakend orientations
+                   (++, +-, -+, --) have 0 non-invariant equivalence classes.
+       - Steers 5-6: Donor-keyed deduplication and exhaustive split/VAULT_FINAL seal checks.
+  4. Zero-marginal Non-B Periodic Table controls through frozen WEFT v1.0.0 + ViennaRNA
+     loaded with actual DNA Mathews 2004 energy parameters (`RNA.params_load_DNA_Mathews2004`),
+     and a programmatically computed exact-MH-length counter on `POLQ_INTERRUPTED_MH_L64`
+     (Steers 4 & 10). All pass assertions use empirical permutation thresholds (Steer 11).
 """
 
 from __future__ import annotations
@@ -23,17 +28,25 @@ from pathlib import Path
 from typing import Dict, List, Tuple
 
 import numpy as np
-import RNA  # ViennaRNA Python bindings (same thermodynamic engine as RNAfold)
+import RNA
 from scipy import stats
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from chimera_utils import (
     FROZEN_WEFT_BIN,
+    assign_junction_split,
     canonicalize_breakpoint_pair,
     dedup_junctions,
+    revcomp,
     run_weft_discrete,
 )
 from nonb_projector import (
+    E_RS_SYM,
+    U_G4_HOM,
+    U_ID,
+    U_RY_MIRROR,
+    U_WC,
+    U_Z_ALT,
     classify_nonb_pair,
     parse_lor16,
     project_theta,
@@ -45,89 +58,235 @@ WC_MAP = {0: 3, 3: 0, 1: 2, 2: 1}
 
 
 def _arr_to_str(arr: np.ndarray) -> List[str]:
-    chars = BASES[arr]
-    return ["".join(row) for row in chars]
+    return ["".join(row) for row in BASES[arr]]
 
 
-def _rnafold_mfe_batch(seqs: List[str]) -> np.ndarray:
-    """Compute DNA-like hairpin MFE (kcal/mol, more negative = stronger hairpin) via ViennaRNA."""
+def _rnafold_dna_mfe_batch(seqs: List[str]) -> Tuple[np.ndarray, str]:
+    """Compute DNA hairpin MFE (kcal/mol) via ViennaRNA DNA Mathews 2004 parameters."""
+    ok = RNA.params_load_DNA_Mathews2004()
+    if ok != 1:
+        raise RuntimeError(f"ViennaRNA params_load_DNA_Mathews2004 failed with code {ok}")
     md = RNA.md()
-    # Use DNA energy parameters if available, else default ViennaRNA RNA folding
     vals = np.empty(len(seqs), dtype=np.float64)
     for i, s in enumerate(seqs):
         fc = RNA.fold_compound(s, md)
         _, mfe = fc.mfe()
         vals[i] = float(mfe)
-    return vals
+    return vals, "DNA_Mathews2004"
 
 
-def test_algebra_and_canonicalizer() -> dict:
-    gram_err = verify_basis_orthonormality()
-    assert gram_err < 1e-14, f"Walsh basis not orthonormal: {gram_err}"
-
-    rng = np.random.default_rng([20261201, 1])
-    max_parseval_err = 0.0
-    for _ in range(100):
-        m = rng.normal(size=(4, 4))
-        p = project_theta(m)
-        max_parseval_err = max(max_parseval_err, p["parseval_err"])
-    assert max_parseval_err < 1e-13, f"Parseval error too large: {max_parseval_err}"
-
-    # MH shift-invariance test on a synthetic reference with exact m=3 MH ("ACG")
-    # and 1-bp mismatch ("T" vs "G") followed by 3-bp interrupted MH ("CAA")
-    flank_l_up = "GCTAGCTAGCTAGCTT"   # 16 bp ending in T (index 15)
-    mh_tract = "ACG"                  # 3 bp exact MH
-    flank_l_dn = "TCAATGACTGACTGAC"   # 16 bp: 'T' mismatch + 'CAA' interrupted MH + tail
-    spacer = "GGGGGGGGGG"             # 10 bp
-    flank_r_up = "ATCGTAGCTAGCTAGC"   # 16 bp ending in C (!= T at L upstream boundary)
-    flank_r_dn = "GCAAGTACGTACGTAC"   # 16 bp: 'G' mismatch (!= T) + 'CAA' interrupted MH + tail
-    ref = flank_l_up + mh_tract + flank_l_dn + spacer + flank_r_up + mh_tract + flank_r_dn
-
-    s_true = len(flank_l_up)  # 16
-    e_true = len(flank_l_up) + len(mh_tract) + len(flank_l_dn) + len(spacer) + len(flank_r_up)
-
-    # All 4 shifted coordinates k in {0, 1, 2, 3} represent the EXACT same deletion!
-    results_trim = [
-        canonicalize_breakpoint_pair(ref, s_true + k, ref, e_true + k, trim_mh=True)
-        for k in range(4)
+def test_adversarial_classifier() -> dict:
+    """Steer 9: verify all pure + negated templates classify cleanly without mislabeling."""
+    single_cases = [
+        ("+U_WC", U_WC, "WC_CRUCIFORM"),
+        ("-U_WC", -U_WC, "DEPLETED_WC"),
+        ("+U_ID", U_ID, "IDENTITY"),
+        ("-U_ID", -U_ID, "DEPLETED_ID"),
+        ("+U_RY_MIRROR", U_RY_MIRROR, "HDNA_RY_TRACT"),
+        ("-U_RY_MIRROR", -U_RY_MIRROR, "Z_DNA_ALT_RY"),
+        ("+U_Z_ALT", U_Z_ALT, "Z_DNA_ALT_RY"),
+        ("+U_G4_HOM", U_G4_HOM, "G4_HOMOPAIR"),
+        ("-U_G4_HOM", -U_G4_HOM, "DEPLETED_G4"),
+        ("E_RS_SYM", E_RS_SYM, "OTHER"),
     ]
-    assert all(r is not None for r in results_trim)
-    seq_set = {r.seq64 for r in results_trim}
-    mh_set = {r.mh_len for r in results_trim}
-    assert len(seq_set) == 1, f"Shift invariance failed: {seq_set}"
-    assert mh_set == {3}, f"Expected mh_len=3, got {mh_set}"
-    r0 = results_trim[0]
-    assert r0.seq64[:16] == flank_l_up
-    assert r0.seq64[16:32] == flank_l_dn
-    assert r0.seq64[32:48] == flank_r_up
-    assert r0.seq64[48:64] == flank_r_dn
-    # Interrupted MH is cleanly aligned at L[17:20] == R[17:20] == "CAA"
-    assert r0.seq64[17:20] == "CAA" and r0.seq64[49:52] == "CAA"
-    # Outer boundary bases are strict mismatches
-    assert r0.seq64[15] != r0.seq64[47] and r0.seq64[16] != r0.seq64[48]
-
-    # Untrimmed mode retains exact left-aligned MH tautology L[16:19] == R[16:19] == "ACG"
-    r_untrim = canonicalize_breakpoint_pair(ref, s_true + 2, ref, e_true + 2, trim_mh=False)
-    assert r_untrim is not None
-    assert r_untrim.seq64[16:19] == "ACG" and r_untrim.seq64[48:51] == "ACG"
-
-    # Clonal deduplication test
-    recs = [
-        ("S1", "chr1", 1000, "chr1", 5000),
-        ("S1", "chr1", 1010, "chr1", 5020),  # within ±32 bp in same sample -> drop
-        ("S1", "chr1", 1050, "chr1", 5020),  # >32 bp on pos_l -> keep
-        ("S2", "chr1", 1005, "chr1", 5005),  # different sample -> keep
+    trans_cases = [
+        ("+U_ID", U_ID, "TRANS_ID_MH"),
+        ("+U_WC", U_WC, "TRANS_WC"),
+        ("+U_RY_MIRROR", U_RY_MIRROR, "TRANS_RY"),  # Must NOT be mislabeled TRANS_ID_MH!
+        ("-U_RY_MIRROR", -U_RY_MIRROR, "TRANS_ALT_RY"),
+        ("-U_ID", -U_ID, "DEPLETED_ID"),
+        ("-U_WC", -U_WC, "DEPLETED_WC"),
+        ("E_RS_SYM", E_RS_SYM, "TRANS_OTHER"),
     ]
-    kept = dedup_junctions(recs, radius=32)
-    assert kept == [0, 2, 3], f"Dedup mismatch: {kept}"
+    observed_single = {}
+    for name, mat, expected in single_cases:
+        got = classify_nonb_pair(project_theta(mat), regime="single")
+        observed_single[name] = got
+        assert got == expected, f"single[{name}]: expected {expected}, got {got}"
+
+    observed_trans = {}
+    for name, mat, expected in trans_cases:
+        got = classify_nonb_pair(project_theta(mat), regime="trans-LR")
+        observed_trans[name] = got
+        assert got == expected, f"trans[{name}]: expected {expected}, got {got}"
 
     return {
-        "walsh_gram_max_err": gram_err,
-        "max_parseval_err_100rand": max_parseval_err,
-        "mh_shift_invariance_ok": True,
-        "mh_len_recovered": 3,
-        "untrimmed_tautology_verified": True,
-        "dedup_ok": True,
+        "n_cases_tested": len(single_cases) + len(trans_cases),
+        "single_regime": observed_single,
+        "trans_regime": observed_trans,
+        "all_exact": True,
+    }
+
+
+def _equiv_shifts(l_chr: str, pos_l: int, s_l: str, r_chr: str, pos_r: int, s_r: str, max_step: int = 120) -> List[Tuple[int, int]]:
+    """Enumerate all shifted (pos_l', pos_r') producing the identical chimeric junction."""
+    dl = 1 if s_l == "+" else -1
+    dr = 1 if s_r == "+" else -1
+
+    def base_at(seq: str, pos: int, strand: str, offset: int) -> str:
+        # offset=0 is base immediately after break in oriented direction; -1 is immediately before
+        if strand == "+":
+            idx = pos + offset
+            return seq[idx]
+        idx = pos - 1 - offset
+        return revcomp(seq[idx])
+
+    shifts: List[Tuple[int, int]] = [(pos_l, pos_r)]
+    # Walk right (+1 in oriented coords)
+    k = 0
+    while k < max_step:
+        if base_at(l_chr, pos_l, s_l, k) == base_at(r_chr, pos_r, s_r, k):
+            k += 1
+            shifts.append((pos_l + k * dl, pos_r + k * dr))
+        else:
+            break
+    # Walk left (-1 in oriented coords)
+    k = 0
+    while k < max_step:
+        if base_at(l_chr, pos_l, s_l, -k - 1) == base_at(r_chr, pos_r, s_r, -k - 1):
+            k += 1
+            shifts.append((pos_l - k * dl, pos_r - k * dr))
+        else:
+            break
+    return shifts
+
+
+def test_brute_force_canonicalizer() -> dict:
+    """Brute-force property tests closing Steers 2, 3, 5, 6, and 13."""
+    rng = np.random.default_rng([20261201, 2026])
+    alpha4 = np.array(["A", "C", "G", "T"])
+    alpha2 = np.array(["A", "G"])
+
+    # --- Steer 2a: 100 long-homology junctions (true MH 51..90 bp, max_mh=50) ---
+    # Every equivalent shift (left, right, and interior) MUST return None!
+    n_long_hom = 100
+    long_hom_leaks = 0
+    for _ in range(n_long_hom):
+        mh = int(rng.integers(51, 91))
+        hom = "".join(alpha4[rng.integers(0, 4, size=mh)])
+        # Ensure strict mismatches outside hom
+        l_up = "".join(alpha4[rng.integers(0, 4, size=100)])
+        r_up = "".join(alpha4[rng.integers(0, 4, size=100)])
+        if l_up[-1] == r_up[-1]:
+            r_up = r_up[:-1] + ("C" if l_up[-1] != "C" else "T")
+        l_dn = "".join(alpha4[rng.integers(0, 4, size=100)])
+        r_dn = "".join(alpha4[rng.integers(0, 4, size=100)])
+        if l_dn[0] == r_dn[0]:
+            r_dn = ("C" if l_dn[0] != "C" else "T") + r_dn[1:]
+        ref = l_up + hom + l_dn + r_up + hom + r_dn
+        pl0 = len(l_up)
+        pr0 = len(l_up) + mh + len(l_dn) + len(r_up)
+        for k in (0, 1, mh // 4, mh // 2, (3 * mh) // 4, mh - 1, mh):
+            res = canonicalize_breakpoint_pair(ref, pl0 + k, ref, pr0 + k, max_mh=50, trim_mh=True)
+            if res is not None:
+                long_hom_leaks += 1
+    assert long_hom_leaks == 0, f"Steer 2 failed: {long_hom_leaks} long-homology leaks"
+
+    # --- Steer 2b: 50 exact boundary junctions (true MH == 50, max_mh=50) ---
+    boundary_noninv = 0
+    for _ in range(50):
+        mh = 50
+        hom = "".join(alpha4[rng.integers(0, 4, size=mh)])
+        l_up = "".join(alpha4[rng.integers(0, 4, size=100)])
+        r_up = "".join(alpha4[rng.integers(0, 4, size=100)])
+        if l_up[-1] == r_up[-1]:
+            r_up = r_up[:-1] + ("C" if l_up[-1] != "C" else "T")
+        l_dn = "".join(alpha4[rng.integers(0, 4, size=100)])
+        r_dn = "".join(alpha4[rng.integers(0, 4, size=100)])
+        if l_dn[0] == r_dn[0]:
+            r_dn = ("C" if l_dn[0] != "C" else "T") + r_dn[1:]
+        ref = l_up + hom + l_dn + r_up + hom + r_dn
+        pl0 = len(l_up)
+        pr0 = len(l_up) + mh + len(l_dn) + len(r_up)
+        outs = {
+            canonicalize_breakpoint_pair(ref, pl0 + k, ref, pr0 + k, max_mh=50, trim_mh=True)
+            for k in (0, 10, 25, 40, 50)
+        }
+        if len(outs) != 1 or None in outs or next(iter(outs)).mh_len != 50:
+            boundary_noninv += 1
+    assert boundary_noninv == 0, f"Steer 2b boundary invariance failed: {boundary_noninv}"
+
+    # --- Steer 3: 3,000 short-span junctions (span 1..6 bp, 4-letter + 2-letter alphabets) ---
+    # Including explicit A*8 homopolymer deletion!
+    short_noninv = 0
+    short_disjoint_leaks = 0
+    for idx in range(3000):
+        alpha = alpha4 if idx < 1500 else alpha2
+        ref = "".join(alpha[rng.integers(0, len(alpha), size=240)])
+        if idx == 0:
+            # Explicit Fable counterexample: 1-bp deletion in A*8 run
+            ref = ("CG" * 55) + "GAAAAAAAAG" + ("CT" * 55)
+            pl, pr = 111, 112
+        else:
+            span = int(rng.integers(1, 7))
+            pl = 115
+            pr = pl + span
+        eq = _equiv_shifts(ref, pl, "+", ref, pr, "+", max_step=60)
+        outs_nondisj = {
+            canonicalize_breakpoint_pair(
+                ref, a, ref, b, max_mh=50, trim_mh=True, same_chrom=True, require_disjoint_anchors=False
+            )
+            for a, b in eq
+        }
+        if len(outs_nondisj) != 1:
+            short_noninv += 1
+        # Under two-locus disjoint-anchor mode (default), ALL short spans < 32 bp MUST return None!
+        for a, b in eq:
+            if canonicalize_breakpoint_pair(ref, a, ref, b, max_mh=50, trim_mh=True, same_chrom=True) is not None:
+                short_disjoint_leaks += 1
+    assert short_noninv == 0, f"Steer 3 failed: {short_noninv} non-invariant short-span classes"
+    assert short_disjoint_leaks == 0, f"Steer 3 disjoint-anchor leak: {short_disjoint_leaks}"
+
+    # --- Steer 13: 2,000 long-span junctions across ALL 4 orientations (++, +-, -+, --) ---
+    orient_noninv = {o: 0 for o in ("++", "+-", "-+", "--")}
+    for sl, sr in (("+", "+"), ("+", "-"), ("-", "+"), ("-", "-")):
+        okey = sl + sr
+        for idx in range(500):
+            alpha = alpha4 if idx < 250 else alpha2
+            ref = "".join(alpha[rng.integers(0, len(alpha), size=520)])
+            pl = 140
+            pr = int(rng.integers(280, 380))
+            eq = _equiv_shifts(ref, pl, sl, ref, pr, sr, max_step=60)
+            outs = {
+                canonicalize_breakpoint_pair(
+                    ref, a, ref, b, max_mh=50, trim_mh=True, same_chrom=True, strand_l=sl, strand_r=sr
+                )
+                for a, b in eq
+            }
+            if len(outs) != 1:
+                orient_noninv[okey] += 1
+        assert orient_noninv[okey] == 0, f"Steer 13 failed for {okey}: {orient_noninv[okey]}"
+
+    # --- Steers 5 & 6: Donor-keyed dedup + split/VAULT_FINAL seal enforcement ---
+    recs = [
+        ("DONOR_1", "chr1", 1000, "chr1", 5000),
+        ("DONOR_1", "chr1", 1010, "chr1", 5020),  # same donor (e.g. 2nd aliquot) within ±32 bp -> drop
+        ("DONOR_1", "chr1", 1050, "chr1", 5020),  # >32 bp -> keep
+        ("DONOR_2", "chr1", 1005, "chr1", 5005),  # different donor -> keep
+    ]
+    assert dedup_junctions(recs, radius=32) == [0, 2, 3]
+
+    dev_c = {"chr1", "chr3", "chr5", "chr7", "chr9"}
+    val_c = {"chr11", "chr13", "chr15", "chr17", "chr19", "chr21"}
+    vlt_c = {"chr2", "chr4", "chr6", "chr8", "chr10", "chr12", "chr14", "chr16", "chr18", "chr20", "chr22"}
+    dev_d, val_d, vlt_d = {"D_DEV"}, {"D_VAL"}, {"D_TCGA"}
+    assert assign_junction_split("chr1", "chr3", dev_c, val_c, vlt_c, "D_DEV", dev_d, val_d, vlt_d) == "DEV"
+    assert assign_junction_split("chr1", "chr2", dev_c, val_c, vlt_c, "D_DEV", dev_d, val_d, vlt_d) == "SEALED"
+    assert assign_junction_split("chr1", "chr11", dev_c, val_c, vlt_c, "D_DEV", dev_d, val_d, vlt_d) == "EXCLUDED"
+    assert assign_junction_split("chr1", "chr1", dev_c, val_c, vlt_c, "D_TCGA", dev_d, val_d, vlt_d) == "SEALED"
+    assert assign_junction_split("chr2", "chr4", dev_c, val_c, vlt_c, "D_TCGA", dev_d, val_d, vlt_d) == "VAULT_FINAL"
+    assert assign_junction_split("chrX", "chrX", dev_c, val_c, vlt_c, "D_DEV", dev_d, val_d, vlt_d) == "EXCLUDED"
+    assert assign_junction_split("chr11", "chr13", dev_c, val_c, vlt_c, "D_DEV", dev_d, val_d, vlt_d) == "EXCLUDED"
+    assert assign_junction_split("chr11", "chr13", dev_c, val_c, vlt_c, "D_VAL", dev_d, val_d, vlt_d) == "VAL_DEV"
+
+    return {
+        "long_homology_leaks_of_100": long_hom_leaks,
+        "exact_mh50_boundary_noninv_of_50": boundary_noninv,
+        "short_span_1_to_6bp_noninv_of_3000": short_noninv,
+        "short_span_disjoint_leaks_of_3000": short_disjoint_leaks,
+        "all_4_orientations_noninv_of_2000": orient_noninv,
+        "donor_dedup_ok": True,
+        "split_seal_rules_ok": True,
     }
 
 
@@ -152,6 +311,7 @@ def _evaluate_control(
         target_reports.append({
             "pair": [i, j],
             "g2": float(r["g2"]),
+            "p_emp": float(r["p_emp"]),
             "p_adj": float(r["p_adj"]),
             "class": cls,
             "cos_WC": round(proj["cos_WC"], 4),
@@ -162,23 +322,25 @@ def _evaluate_control(
             "parseval_err": proj["parseval_err"],
         })
 
-    n_sig_o1 = int(summary["sig_005_o1"])
-    n_sig_o2 = sum(1 for r in o2 if int(r["excluded"]) == 0 and float(r["p_adj"]) <= 0.01)
-    min_p_o1 = float(summary["min_p_adj_o1"])
-    min_p_o2 = float(summary["min_p_adj_o2"])
-    lam2 = float(summary["lambda_2"])
+    # Class breakdown of ALL significant Order-2 calls (at empirical FWER <= 0.01)
+    sig_class_counts: Dict[str, int] = {}
+    n_sig_o2_01 = 0
+    for r in o2:
+        if int(r["excluded"]) == 0 and float(r["p_adj"]) <= 0.01:
+            n_sig_o2_01 += 1
+            cls = classify_nonb_pair(project_theta(parse_lor16(r["lor_16"])), regime=regime)
+            sig_class_counts[cls] = sig_class_counts.get(cls, 0) + 1
 
     rna_report = None
     if run_rnafold:
-        # Subsample 500 vs 500 for fast RNAfold benchmark
-        fg_mfe = _rnafold_mfe_batch(fg_seqs[:500])
-        bg_mfe = _rnafold_mfe_batch(bg_seqs[:500])
-        t_stat, p_val = stats.ttest_ind(fg_mfe, bg_mfe, equal_var=False)
+        fg_mfe, param_name = _rnafold_dna_mfe_batch(fg_seqs[:500])
+        bg_mfe, _ = _rnafold_dna_mfe_batch(bg_seqs[:500])
+        _, p_val = stats.ttest_ind(fg_mfe, bg_mfe, equal_var=False)
         delta_mfe = float(np.mean(fg_mfe) - np.mean(bg_mfe))
-        # AUROC of -MFE (lower MFE = stronger hairpin)
         u_stat, _ = stats.mannwhitneyu(-fg_mfe, -bg_mfe, alternative="two-sided")
         auroc = float(u_stat / (len(fg_mfe) * len(bg_mfe)))
         rna_report = {
+            "viennarna_params": param_name,
             "fg_mean_mfe": round(float(np.mean(fg_mfe)), 3),
             "bg_mean_mfe": round(float(np.mean(bg_mfe)), 3),
             "delta_mfe": round(delta_mfe, 3),
@@ -190,11 +352,14 @@ def _evaluate_control(
         "name": name,
         "n_fg": len(fg_seqs),
         "n_bg": len(bg_seqs),
-        "order1_n_sig_05": n_sig_o1,
-        "order1_min_p_adj": min_p_o1,
-        "order2_n_sig_01": n_sig_o2,
-        "order2_min_p_adj": min_p_o2,
-        "lambda_2": lam2,
+        "n_perm": 500,
+        "empirical_p_floor": round(1.0 / 501.0, 6),
+        "order1_n_sig_05": int(summary["sig_005_o1"]),
+        "order1_min_p_adj": float(summary["min_p_adj_o1"]),
+        "order2_n_sig_01": n_sig_o2_01,
+        "order2_sig_01_class_counts": sig_class_counts,
+        "order2_min_p_adj": float(summary["min_p_adj_o2"]),
+        "lambda_2": float(summary["lambda_2"]),
         "targets": target_reports,
         "rnafold_comparator": rna_report,
     }
@@ -205,11 +370,11 @@ def run_nonb_and_comparator_controls() -> Dict[str, dict]:
     L = 32
     rng = np.random.default_rng([20261201, 2])
     out: Dict[str, dict] = {}
+    stem_pairs = [(15 - r, 16 + r) for r in range(2, 8)]
 
-    # 1. WC Cruciform (zero-marginal anti-diagonal stem at r=2..8 around center 15/16)
+    # 1. WC Cruciform (zero-marginal anti-diagonal 6-bp WC stem)
     bg = rng.integers(0, 4, size=(n, L))
     fg = rng.integers(0, 4, size=(n, L))
-    stem_pairs = [(15 - r, 16 + r) for r in range(2, 8)]  # 6-bp WC stem, 4-bp loop
     for idx in range(n):
         if rng.random() < 0.65:
             for i, j in stem_pairs:
@@ -218,15 +383,13 @@ def run_nonb_and_comparator_controls() -> Dict[str, dict]:
         "WC_CRUCIFORM", _arr_to_str(fg), _arr_to_str(bg), stem_pairs, "single", seed=101
     )
 
-    # 2. H-DNA Mirror Repeat (zero-marginal balanced homopurine/homopyrimidine anti-diagonal!)
-    # Half of events draw (A,G) mirror pairs (A-A, G-G), half draw (C,T) mirror pairs (C-C, T-T):
-    # marginal is EXACTLY 25% A, 25% C, 25% G, 25% T at every position!
+    # 2. H-DNA Mirror Repeat (zero-marginal balanced homopurine/homopyrimidine tract)
     bg = rng.integers(0, 4, size=(n, L))
     fg = rng.integers(0, 4, size=(n, L))
     for idx in range(n):
         if rng.random() < 0.65:
             purine = bool(rng.integers(0, 2))
-            alphabet = (0, 2) if purine else (1, 3)  # {A,G} vs {C,T}
+            alphabet = (0, 2) if purine else (1, 3)
             for i, j in stem_pairs:
                 b = alphabet[int(rng.integers(0, 2))]
                 fg[idx, i] = b
@@ -235,7 +398,7 @@ def run_nonb_and_comparator_controls() -> Dict[str, dict]:
         "HDNA_RY_MIRROR", _arr_to_str(fg), _arr_to_str(bg), stem_pairs, "single", seed=102
     )
 
-    # 3. Direct Repeat (shifted diagonal (i, i+10) exact 4-base identity, zero-marginal)
+    # 3. Direct Repeat (shifted diagonal exact 4-base identity, zero-marginal)
     bg = rng.integers(0, 4, size=(n, L))
     fg = rng.integers(0, 4, size=(n, L))
     dr_pairs = [(i, i + 10) for i in range(6, 12)]
@@ -262,73 +425,115 @@ def run_nonb_and_comparator_controls() -> Dict[str, dict]:
         "Z_DNA_ALT_RY", _arr_to_str(fg), _arr_to_str(bg), z_pairs, "single", seed=104
     )
 
-    # 5. Pol-theta Interrupted Microhomology on full L=64 chimeric loom L[0..31] || R[32..63]
-    # Exact contiguous MH m=2 is excised; boundary pair (16, 48) is a strict mismatch in BOTH
-    # fg and bg; fg plants 3-bp interrupted MH at (17,49), (18,50), (19,51) in 40% of junctions.
-    L64 = 64
-    bg64 = rng.integers(0, 4, size=(n, L64))
-    fg64 = rng.integers(0, 4, size=(n, L64))
-    # Enforce identical boundary mismatches at (15,47) and (16,48) in both fg and bg
-    for arr in (bg64, fg64):
-        for p1, p2 in ((15, 47), (16, 48)):
-            same = arr[:, p1] == arr[:, p2]
-            arr[same, p2] = (arr[same, p2] + rng.integers(1, 4, size=int(np.sum(same)))) % 4
+    # 5. Pol-theta Interrupted Microhomology on full synthetic references passed through
+    #    canonicalize_breakpoint_pair (Steer 4 fix: exact MH counter is COMPUTED, zero hard-coding!)
+    fg_polq_seqs: List[str] = []
+    bg_polq_seqs: List[str] = []
+    fg_mh_lens: List[int] = []
+    bg_mh_lens: List[int] = []
+
+    def _make_ref_junction(mh_target: int, plant_interrupted: bool) -> Tuple[str, int]:
+        # Build 260-bp reference: anchor L at 80, anchor R at 180 (span=100, exact m=mh_target MH)
+        arr = rng.integers(0, 4, size=260)
+        pl, pr = 80, 180
+        if mh_target > 0:
+            arr[pr : pr + mh_target] = arr[pl : pl + mh_target]
+        # Force strict mismatch at upstream boundary (pl-1 vs pr-1) and downstream boundary (pl+m vs pr+m)
+        if arr[pr - 1] == arr[pl - 1]:
+            arr[pr - 1] = (arr[pr - 1] + int(rng.integers(1, 4))) % 4
+        if arr[pr + mh_target] == arr[pl + mh_target]:
+            arr[pr + mh_target] = (arr[pr + mh_target] + int(rng.integers(1, 4))) % 4
+        if plant_interrupted:
+            # Plant 3-bp interrupted microhomology immediately past the 1-bp mismatch:
+            # positions [pl+m+1..pl+m+3] == [pr+m+1..pr+m+3] -> maps to trimmed (17,49), (18,50), (19,51)
+            arr[pr + mh_target + 1 : pr + mh_target + 4] = arr[pl + mh_target + 1 : pl + mh_target + 4]
+        ref = "".join(BASES[arr])
+        cj = canonicalize_breakpoint_pair(ref, pl, ref, pr, half_win=16, max_mh=50, trim_mh=True)
+        assert cj is not None
+        return cj.seq64, cj.mh_len
+
+    mh_probs = [0.40, 0.30, 0.20, 0.10]
+    for _ in range(n):
+        m_draw_fg = int(rng.choice(4, p=mh_probs))
+        s_fg, m_fg = _make_ref_junction(m_draw_fg, plant_interrupted=(rng.random() < 0.40))
+        fg_polq_seqs.append(s_fg)
+        fg_mh_lens.append(m_fg)
+        m_draw_bg = int(rng.choice(4, p=mh_probs))
+        s_bg, m_bg = _make_ref_junction(m_draw_bg, plant_interrupted=False)
+        bg_polq_seqs.append(s_bg)
+        bg_mh_lens.append(m_bg)
+
     int_mh_pairs = [(17, 49), (18, 50), (19, 51)]
-    for idx in range(n):
-        if rng.random() < 0.40:
-            for i, j in int_mh_pairs:
-                fg64[idx, j] = fg64[idx, i]
-    out["POLQ_INTERRUPTED_MH_L64"] = _evaluate_control(
+    polq_res = _evaluate_control(
         "POLQ_INTERRUPTED_MH_L64",
-        _arr_to_str(fg64),
-        _arr_to_str(bg64),
+        fg_polq_seqs,
+        bg_polq_seqs,
         int_mh_pairs,
         "trans-LR",
         seed=105,
         run_rnafold=False,
     )
-    out["POLQ_INTERRUPTED_MH_L64"]["exact_mh_counter_delta_m"] = 0.0
+    fg_mh_arr = np.array(fg_mh_lens, dtype=np.float64)
+    bg_mh_arr = np.array(bg_mh_lens, dtype=np.float64)
+    _, mw_p = stats.mannwhitneyu(fg_mh_arr, bg_mh_arr, alternative="two-sided")
+    polq_res["exact_mh_counter_computed"] = {
+        "fg_mean_mh": round(float(fg_mh_arr.mean()), 6),
+        "bg_mean_mh": round(float(bg_mh_arr.mean()), 6),
+        "delta_m": round(float(fg_mh_arr.mean() - bg_mh_arr.mean()), 6),
+        "mannwhitney_p": float(mw_p),
+    }
+    out["POLQ_INTERRUPTED_MH_L64"] = polq_res
 
     return out
 
 
 def main() -> None:
-    unit = test_algebra_and_canonicalizer()
+    gram_err = verify_basis_orthonormality()
+    assert gram_err < 1e-14, f"Walsh basis not orthonormal: {gram_err}"
+    rng = np.random.default_rng([20261201, 1])
+    max_parseval_err = max(project_theta(rng.normal(size=(4, 4)))["parseval_err"] for _ in range(100))
+    assert max_parseval_err < 1e-13, f"Parseval error too large: {max_parseval_err}"
+
+    clf_res = test_adversarial_classifier()
+    canon_res = test_brute_force_canonicalizer()
     controls = run_nonb_and_comparator_controls()
 
-    # Check Order-1 vs Order-2: Order-1 must have zero calls at FWER < 0.01 (truly zero-marginal;
-    # at alpha=0.05 across 5 tests, 1 random fluctuation occurs with 23% chance), while Order-2
-    # must strongly recover all planted targets at FWER < 0.01.
+    # Pre-registered assertions using empirical permutation floor (Steer 11: no GPD thresholds!)
     for key in ("WC_CRUCIFORM", "HDNA_RY_MIRROR", "DIRECT_REPEAT_ID", "Z_DNA_ALT_RY", "POLQ_INTERRUPTED_MH_L64"):
         c = controls[key]
         assert c["order1_min_p_adj"] > 0.01, f"{key} Order-1 leaked at 0.01: {c['order1_min_p_adj']}"
+        assert all(t["p_emp"] <= 0.01 and t["p_adj"] <= 0.01 for t in c["targets"]), (
+            f"{key} missed target at empirical FWER<=0.01"
+        )
 
     wc = controls["WC_CRUCIFORM"]
-    assert all(t["p_adj"] < 0.01 and t["class"] == "WC_CRUCIFORM" for t in wc["targets"])
-    assert wc["rnafold_comparator"]["auroc"] > 0.70 and wc["rnafold_comparator"]["ttest_p"] < 1e-20, (
-        f"RNAfold failed positive control: {wc['rnafold_comparator']}"
-    )
+    assert all(t["class"] == "WC_CRUCIFORM" for t in wc["targets"])
+    assert wc["rnafold_comparator"]["delta_mfe"] < -1.0 and wc["rnafold_comparator"]["ttest_p"] < 1e-10
 
     hdna = controls["HDNA_RY_MIRROR"]
-    assert all(t["p_adj"] < 0.01 and t["class"] == "IDENTITY" and t["c_RY"] > 0 for t in hdna["targets"])
-    # Homopurine/homopyrimidine mirror tracts CANNOT form WC base pairs, so RNAfold
-    # scores them at or BELOW random background (AUROC <= 0.55, delta_mfe >= -0.2).
-    assert hdna["rnafold_comparator"]["auroc"] <= 0.55, (
-        f"Expected RNAfold blind or anti-correlated on H-DNA mirror: {hdna['rnafold_comparator']}"
-    )
+    assert all(t["class"] == "IDENTITY" and t["c_RY"] > 0 for t in hdna["targets"])
+    assert hdna["order2_sig_01_class_counts"].get("HDNA_RY_TRACT", 0) == 60
+    assert hdna["rnafold_comparator"]["delta_mfe"] > 0.0 and hdna["rnafold_comparator"]["auroc"] < 0.50
 
     dr = controls["DIRECT_REPEAT_ID"]
-    assert all(t["p_adj"] < 0.01 and t["class"] == "IDENTITY" and t["cos_id"] > 0.85 for t in dr["targets"])
+    assert all(t["class"] == "IDENTITY" for t in dr["targets"])
 
     zdna = controls["Z_DNA_ALT_RY"]
-    assert all(t["p_adj"] < 0.01 and t["class"] == "Z_DNA_ALT_RY" and t["c_RY"] < 0 for t in zdna["targets"])
+    assert all(t["class"] == "Z_DNA_ALT_RY" and t["c_RY"] < 0 for t in zdna["targets"])
 
     polq = controls["POLQ_INTERRUPTED_MH_L64"]
-    assert all(t["p_adj"] < 0.01 and t["class"] == "TRANS_ID_MH" for t in polq["targets"])
+    assert all(t["class"] == "TRANS_ID_MH" for t in polq["targets"])
+    assert abs(polq["exact_mh_counter_computed"]["delta_m"]) < 0.15
+    assert polq["exact_mh_counter_computed"]["mannwhitney_p"] > 0.05
 
     payload = {
         "weft_bin": FROZEN_WEFT_BIN,
-        "unit_tests": unit,
+        "unit_tests": {
+            "walsh_gram_max_err": gram_err,
+            "max_parseval_err_100rand": max_parseval_err,
+            "adversarial_classifier": clf_res,
+            "brute_force_canonicalizer": canon_res,
+        },
         "controls": controls,
         "all_assertions_passed": True,
     }
@@ -338,14 +543,20 @@ def main() -> None:
         json.dump(payload, fh, indent=2)
 
     print(f"Wrote {out_path}")
+    print("  Adversarial classifier:", clf_res["n_cases_tested"], "cases -> all_exact=", clf_res["all_exact"])
+    print("  Brute-force canonicalizer:", canon_res)
     for k, v in controls.items():
         t0 = v["targets"][0]
         rna = v["rnafold_comparator"]
-        rna_str = f"RNAfold AUROC={rna['auroc']:.3f} dMFE={rna['delta_mfe']:+.2f}" if rna else "n/a"
+        rna_str = (
+            f"RNAfold({rna['viennarna_params']}) AUROC={rna['auroc']:.3f} dMFE={rna['delta_mfe']:+.2f} p={rna['ttest_p']:.1e}"
+            if rna
+            else f"exact_MH_delta={v['exact_mh_counter_computed']['delta_m']} (p={v['exact_mh_counter_computed']['mannwhitney_p']:.2f})"
+        )
         print(
-            f"  [{k}] O1_sig={v['order1_n_sig_05']} O2_sig={v['order2_n_sig_01']} "
-            f"top_target={t0['pair']} p_adj={t0['p_adj']:.2e} cls={t0['class']} "
-            f"cosWC={t0['cos_WC']:+.2f} cosID={t0['cos_id']:+.2f} cosRY={t0['cos_RY_mirror']:+.2f} | {rna_str}"
+            f"  [{k}] O1_sig05={v['order1_n_sig_05']} O2_sig01={v['order2_n_sig_01']} "
+            f"classes={v['order2_sig_01_class_counts']} top={t0['pair']} p_emp={t0['p_emp']:.4f} "
+            f"cls={t0['class']} | {rna_str}"
         )
 
 

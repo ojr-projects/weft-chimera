@@ -166,16 +166,20 @@ def project_theta(mat: np.ndarray) -> Dict[str, float]:
 def classify_nonb_pair(
     proj: Dict[str, float],
     regime: str = "single",
-    min_cos: float = 0.50,
+    min_cos: float = 0.75,
+    min_margin: float = 0.10,
 ) -> str:
-    """Assign dominant Non-B DNA algebraic class from signed cosines.
+    """Assign dominant Non-B DNA algebraic class from signed cosines (Steer 9 fix).
 
-    `regime` is one of:
-      - 'single' / 'cis-L' / 'cis-R': distinguishes WC cruciform, H-DNA mirror
-        (homopurine/homopyrimidine RY > 0 and/or id > 0), Z-DNA (alternating RY < 0
-        non-WC), and G4 homopairing.
-      - 'trans-LR': distinguishes trans identity/interrupted-MH (`TRANS_ID`),
-        trans Watson-Crick (`TRANS_WC`), or trans RY/other.
+    Because raw Non-B templates are non-orthogonal (`id·RY = +0.577`, `id·G4 = +0.775`,
+    `WC·RY = -0.577`, `RY·Z = -0.832`), classification competes ALL canonical positive
+    AND negative (depletion) templates simultaneously and requires BOTH:
+      1. `best_cos >= min_cos` (default 0.75, strictly above cross-template leakage 0.577), AND
+      2. `best_cos - second_best_cos >= min_margin` (default 0.10) — except between the
+         correlated pair `(U_Z_ALT, -U_RY_MIRROR)` which both represent alternating R-Y Z-DNA.
+
+    Negative/depletion archetypes (`-U_WC`, `-U_ID`, `-U_G4`) compete explicitly and map to
+    `DEPLETED_*` (never silently mislabeled as an enriched Non-B structure).
     """
     cos_wc = proj["cos_WC"]
     cos_id = proj["cos_id"]
@@ -184,30 +188,39 @@ def classify_nonb_pair(
     cos_g4 = proj["cos_G4"]
 
     if regime == "trans-LR":
-        if cos_id >= min_cos and cos_id >= max(cos_wc, cos_z):
-            return "TRANS_ID_MH"
-        if cos_wc >= min_cos and cos_wc > cos_id:
-            return "TRANS_WC"
-        if cos_ry >= min_cos:
-            return "TRANS_RY"
-        return "TRANS_OTHER"
+        scores = [
+            ("TRANS_ID_MH", cos_id),
+            ("TRANS_WC", cos_wc),
+            ("TRANS_RY", cos_ry),
+            ("TRANS_ALT_RY", -cos_ry),
+            ("DEPLETED_ID", -cos_id),
+            ("DEPLETED_WC", -cos_wc),
+        ]
+        scores.sort(key=lambda kv: kv[1], reverse=True)
+        best_label, best_val = scores[0]
+        second_val = scores[1][1]
+        if best_val < min_cos or (best_val - second_val) < min_margin:
+            return "TRANS_OTHER"
+        return best_label
 
-    # Single-locus / cis algebraic classification (pure 4x4 interaction symmetry):
-    # - WC_CRUCIFORM : cos_WC dominant (c_RY < 0, c_SW > 0, c_KM < 0)
-    # - IDENTITY     : exact 4-base identity {AA,CC,GG,TT} (cos_id > cos_RY + 0.1;
-    #                  on anti-diagonal = H-DNA mirror identity, on shifted diagonal = direct repeat)
-    # - HDNA_RY_TRACT: homopurine/homopyrimidine coupling {R-R, Y-Y} (cos_RY >= cos_id)
-    # - Z_DNA_ALT_RY : alternating purine-pyrimidine (cos_RY < -0.5 and -cos_RY > cos_WC)
-    # - G4_HOMOPAIR  : {GG, CC} homopairing dominant over balanced identity
-    candidates = [
-        ("WC_CRUCIFORM", cos_wc if cos_wc > max(-cos_ry - 0.15, cos_id) else -1.0),
-        ("IDENTITY", cos_id if cos_id > cos_ry + 0.10 else -1.0),
-        ("HDNA_RY_TRACT", cos_ry if cos_ry >= cos_id - 0.10 else -1.0),
-        ("Z_DNA_ALT_RY", -cos_ry if (-cos_ry > cos_wc + 0.10 and cos_z > 0.30) else -1.0),
-        ("G4_HOMOPAIR", cos_g4 if cos_g4 > max(cos_wc, cos_id, cos_ry) else -1.0),
+    # Single-locus / cis classification: compete all enriched + depleted archetypes
+    # Combine alternating R-Y templates (`-cos_ry` and `cos_z`) into one Z_DNA_ALT_RY score
+    # so they don't cancel each other's margin (`-RY · Z = +0.832`).
+    z_score = max(-cos_ry, cos_z)
+    scores = [
+        ("WC_CRUCIFORM", cos_wc),
+        ("IDENTITY", cos_id),
+        ("HDNA_RY_TRACT", cos_ry),
+        ("Z_DNA_ALT_RY", z_score),
+        ("G4_HOMOPAIR", cos_g4),
+        ("DEPLETED_WC", -cos_wc),
+        ("DEPLETED_ID", -cos_id),
+        ("DEPLETED_G4", -cos_g4),
     ]
-    best_label, best_val = max(candidates, key=lambda kv: kv[1])
-    if best_val < min_cos:
+    scores.sort(key=lambda kv: kv[1], reverse=True)
+    best_label, best_val = scores[0]
+    second_val = scores[1][1]
+    if best_val < min_cos or (best_val - second_val) < min_margin:
         return "OTHER"
     return best_label
 

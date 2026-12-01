@@ -2,11 +2,14 @@
 
 Provides:
   1. Streaming chromosome loader from .fa / .fa.gz (read-only shared references).
-  2. RepeatMasker interval index (UCSC rmsk.txt.gz) with O(log N) overlap & class lookup.
-  3. Exact outer-boundary microhomology (MH) canonicalizer for two-locus junctions,
-     plus a `trim_mh=False` left-aligned toggle used for CP0 oracle-fail verification.
-  4. Per-sample ±32 bp clonal breakpoint deduplication.
-  5. Subprocess wrapper around the frozen WEFT v1.0.0 binary (read-only, <=12 threads).
+  2. RepeatMasker interval index (UCSC rmsk.txt.gz) with O(log N) overlap, strand & repStart lookup.
+  3. Exact, shift-invariant outer-boundary microhomology (MH) canonicalizer supporting ALL 4
+     breakend strand orientations (++, +-, -+, --), exact rejection of MH > max_mh (Steer 2),
+     exact shift-invariance at all spans including MH >= span (Steer 3), and disjoint-anchor
+     enforcement for two-locus L || R chimeric looms.
+  4. Programmatic 3-way split & VAULT_FINAL seal guard (`assign_junction_split`, Steer 6).
+  5. Per-donor ±32 bp clonal breakpoint deduplication (`dedup_junctions`, Steer 5).
+  6. Subprocess wrappers around frozen WEFT v1.0.0 `discrete` and `factorial` modes (<=12 threads).
 """
 
 from __future__ import annotations
@@ -18,7 +21,7 @@ import subprocess
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Dict, Iterable, List, Optional, Sequence, Set, Tuple
 
 import numpy as np
 
@@ -139,7 +142,6 @@ class RepeatMaskerIndex:
         e_arr = self.ends[chrom]
         m_arr = self.max_ends[chrom]
 
-        # All intervals with s_arr[idx] < end are candidates; scan backwards while max_end > start.
         hi = int(np.searchsorted(s_arr, end, side="left")) - 1
         while hi >= 0 and m_arr[hi] > start:
             if e_arr[hi] > start:
@@ -183,6 +185,10 @@ class CanonicalJunction:
     s_right: int
     e_left: int
     e_right: int
+    l_env_lo: int
+    l_env_hi: int
+    r_env_lo: int
+    r_env_hi: int
     gc_frac: float
 
 
@@ -195,83 +201,100 @@ def canonicalize_breakpoint_pair(
     max_mh: int = 50,
     trim_mh: bool = True,
     same_chrom: bool = True,
+    strand_l: str = "+",
+    strand_r: str = "+",
+    require_disjoint_anchors: bool = True,
 ) -> Optional[CanonicalJunction]:
-    """Canonicalize a two-locus junction [pos_l, pos_r) into a 64-bp chimeric loom L || R.
+    """Shift-invariant outer-boundary MH canonicalizer for ALL 4 breakend orientations.
 
-    Geometry (0-based reference coordinates, forward-forward deletion/eccDNA junction):
-      - Equivalent shifted breakpoints [pos_l + k, pos_r + k) produce the identical
-        junction sequence iff ref_L[s_L - 1] == ref_R[e_L - 1] (left shift) and
-        ref_L[s_R] == ref_R[e_R] (right shift).
-      - Exact contiguous microhomology length is m = s_R - s_L = e_R - e_L >= 0,
-        with ref_L[s_L:s_R] == ref_R[e_L:e_R].
-      - When `trim_mh=True` (PRIMARY CANONICAL MODE):
-          L_win = ref_L[s_L - half_win : s_L] + ref_L[s_R : s_R + half_win]  (32 bp)
-          R_win = ref_R[e_L - half_win : e_L] + ref_R[e_R : e_R + half_win]  (32 bp)
-        Exact contiguous MH bases are excised completely; m_bin = min(m, 5) is emitted
-        for mandatory stratification.
-      - When `trim_mh=False` (UNTRIMMED LEFT-ALIGNED ORACLE-FAIL MODE):
-          L_win = ref_L[s_L - half_win : s_L + half_win]  (32 bp)
-          R_win = ref_R[e_L - half_win : e_L + half_win]  (32 bp)
-        Retains the exact left-aligned MH tautology L[16..16+m] == R[16..16+m].
+    Geometry (0-based reference coordinates):
+      - `strand_l` is the strand entering the break on L ('+' = left-to-right into pos_l,
+        '-' = right-to-left revcomp into pos_l).
+      - `strand_r` is the strand exiting the break on R ('+' = left-to-right out of pos_r,
+        '-' = right-to-left revcomp out of pos_r).
+      - Local oriented buffers L_buf and R_buf place the caller's breakend at index `c = R`.
+      - Shifting left by k_l steps and right by k_r steps explores the FULL unrestricted
+        equivalence class (up to max_mh + 1 per direction) without clamping `s_r < e_l`:
+          * Steer 2 fix: rejects (returns None) whenever `k_l + k_r > max_mh` (including
+            when either direction hits the `max_mh + 1` sentinel before a mismatch).
+          * Steer 3 fix: guarantees exact shift-invariance across ALL spans >= 1 bp
+            (even when true MH >= deletion span). When `require_disjoint_anchors=True`
+            (mandatory for two-locus L || R chimeric looms), rejects any same-chromosome
+            junction whose canonical L and R genomic envelopes overlap (`l_env_hi > r_env_lo`
+            and `r_env_hi > l_env_lo`).
+      - `trim_mh=True`: excises the exact contiguous MH tract; returns L_up||L_dn||R_up||R_dn.
+      - `trim_mh=False` (oracle-fail toggle): returns left-aligned L_buf[c-k_l-16:c-k_l+16] || R_buf[...].
 
-    Returns None if windows go out of bounds or contain any non-ACGT base.
+    Returns None if out of bounds, mh_len > max_mh, anchors overlap (when required), or non-ACGT.
     """
-    len_l = len(seq_l_chr)
-    len_r = len(seq_r_chr)
+    if strand_l not in ("+", "-") or strand_r not in ("+", "-"):
+        raise ValueError(f"Invalid strands: {strand_l}, {strand_r}")
 
-    s_l = pos_l
-    e_l = pos_r
-    shift_l = 0
-    while (
-        shift_l < max_mh
-        and s_l > half_win
-        and e_l > half_win
-        and seq_l_chr[s_l - 1] == seq_r_chr[e_l - 1]
-        and seq_l_chr[s_l - 1] in "ACGT"
+    rad = max_mh + half_win + 2
+    if (
+        pos_l - rad < 0
+        or pos_l + rad > len(seq_l_chr)
+        or pos_r - rad < 0
+        or pos_r + rad > len(seq_r_chr)
     ):
-        s_l -= 1
-        e_l -= 1
-        shift_l += 1
+        return None
 
-    s_r = pos_l
-    e_r = pos_r
-    shift_r = 0
-    while (
-        shift_r < max_mh
-        and s_r + half_win < len_l
-        and e_r + half_win < len_r
-        and (not same_chrom or s_r < e_l)
-        and seq_l_chr[s_r] == seq_r_chr[e_r]
-        and seq_l_chr[s_r] in "ACGT"
-    ):
-        s_r += 1
-        e_r += 1
-        shift_r += 1
+    l_raw = seq_l_chr[pos_l - rad : pos_l + rad]
+    r_raw = seq_r_chr[pos_r - rad : pos_r + rad]
+    l_buf = l_raw if strand_l == "+" else revcomp(l_raw)
+    r_buf = r_raw if strand_r == "+" else revcomp(r_raw)
 
-    mh_len = s_r - s_l
+    c = rad
+    limit = max_mh + 1
+
+    k_l = 0
+    while k_l < limit and l_buf[c - k_l - 1] == r_buf[c - k_l - 1] and l_buf[c - k_l - 1] in "ACGT":
+        k_l += 1
+
+    k_r = 0
+    while k_r < limit and l_buf[c + k_r] == r_buf[c + k_r] and l_buf[c + k_r] in "ACGT":
+        k_r += 1
+
+    mh_len = k_l + k_r
+    # Steer 2 fix: if total contiguous MH exceeds max_mh (or hit sentinel), reject shift-invariantly
     if mh_len > max_mh:
         return None
 
-    if trim_mh:
-        if (
-            s_l - half_win < 0
-            or s_r + half_win > len_l
-            or e_l - half_win < 0
-            or e_r + half_win > len_r
-        ):
-            return None
-        l_win = seq_l_chr[s_l - half_win : s_l] + seq_l_chr[s_r : s_r + half_win]
-        r_win = seq_r_chr[e_l - half_win : e_l] + seq_r_chr[e_r : e_r + half_win]
+    # Exact genomic envelopes on reference (for RepeatMasker queries & disjoint-anchor check)
+    if strand_l == "+":
+        s_l = pos_l - k_l
+        s_r = pos_l + k_r
+        l_env_lo = s_l - half_win
+        l_env_hi = s_r + half_win
     else:
-        if (
-            s_l - half_win < 0
-            or s_l + half_win > len_l
-            or e_l - half_win < 0
-            or e_l + half_win > len_r
-        ):
+        s_l = pos_l - k_r
+        s_r = pos_l + k_l
+        l_env_lo = s_l - half_win
+        l_env_hi = s_r + half_win
+
+    if strand_r == "+":
+        e_l = pos_r - k_l
+        e_r = pos_r + k_r
+        r_env_lo = e_l - half_win
+        r_env_hi = e_r + half_win
+    else:
+        e_l = pos_r - k_r
+        e_r = pos_r + k_l
+        r_env_lo = e_l - half_win
+        r_env_hi = e_r + half_win
+
+    # Steer 3 fix: for two-locus L || R chimeric looms, enforce strictly disjoint genomic anchors
+    if same_chrom and require_disjoint_anchors:
+        if not (l_env_hi <= r_env_lo or r_env_hi <= l_env_lo):
             return None
-        l_win = seq_l_chr[s_l - half_win : s_l + half_win]
-        r_win = seq_r_chr[e_l - half_win : e_l + half_win]
+
+    if trim_mh:
+        l_win = l_buf[c - k_l - half_win : c - k_l] + l_buf[c + k_r : c + k_r + half_win]
+        r_win = r_buf[c - k_l - half_win : c - k_l] + r_buf[c + k_r : c + k_r + half_win]
+    else:
+        # Left-aligned in oriented breakend coordinates (retains exact MH at L[16..16+m] == R[16..16+m])
+        l_win = l_buf[c - k_l - half_win : c - k_l + half_win]
+        r_win = r_buf[c - k_l - half_win : c - k_l + half_win]
 
     seq64 = l_win + r_win
     if len(seq64) != 4 * half_win:
@@ -288,28 +311,75 @@ def canonicalize_breakpoint_pair(
         s_right=s_r,
         e_left=e_l,
         e_right=e_r,
+        l_env_lo=l_env_lo,
+        l_env_hi=l_env_hi,
+        r_env_lo=r_env_lo,
+        r_env_hi=r_env_hi,
         gc_frac=gc_frac,
     )
+
+
+def assign_junction_split(
+    chrom_l: str,
+    chrom_r: str,
+    dev_chroms: Set[str],
+    val_dev_chroms: Set[str],
+    vault_chroms: Set[str],
+    donor_id: Optional[str] = None,
+    dev_donors: Optional[Set[str]] = None,
+    val_dev_donors: Optional[Set[str]] = None,
+    vault_donors: Optional[Set[str]] = None,
+) -> str:
+    """Enforce Steer 6 split & VAULT_FINAL seal rules deterministically.
+
+    Returns one of: 'DEV', 'VAL_DEV', 'VAULT_FINAL', 'SEALED', 'EXCLUDED'.
+    Any junction with EITHER anchor on a VAULT_FINAL chromosome OR from a VAULT_FINAL
+    donor returns 'VAULT_FINAL' (if double-matched) or 'SEALED' (never 'DEV'/'VAL_DEV').
+    """
+    c_l = chrom_l if chrom_l.startswith("chr") else f"chr{chrom_l}"
+    c_r = chrom_r if chrom_r.startswith("chr") else f"chr{chrom_r}"
+
+    touches_vault_chrom = (c_l in vault_chroms) or (c_r in vault_chroms)
+    is_vault_donor = (donor_id is not None) and (vault_donors is not None) and (donor_id in vault_donors)
+
+    if touches_vault_chrom or is_vault_donor:
+        both_vault_chrom = (c_l in vault_chroms) and (c_r in vault_chroms)
+        if both_vault_chrom and (donor_id is None or is_vault_donor):
+            return "VAULT_FINAL"
+        return "SEALED"
+
+    # Both anchors must lie in the SAME open autosomal split (excludes chrX/Y/M and cross-split)
+    if (c_l in dev_chroms) and (c_r in dev_chroms):
+        if donor_id is None or (dev_donors is not None and donor_id in dev_donors):
+            return "DEV"
+        return "EXCLUDED"
+
+    if (c_l in val_dev_chroms) and (c_r in val_dev_chroms):
+        if donor_id is None or (val_dev_donors is not None and donor_id in val_dev_donors):
+            return "VAL_DEV"
+        return "EXCLUDED"
+
+    return "EXCLUDED"
 
 
 def dedup_junctions(
     records: Sequence[Tuple[str, str, int, str, int]],
     radius: int = 32,
 ) -> List[int]:
-    """Collapse clonal/recurrent breakpoints within ±radius bp per sample.
+    """Collapse clonal/recurrent breakpoints within ±radius bp per donor.
 
-    Each element of `records` is (sample_id, chrom_l, pos_l, chrom_r, pos_r).
-    Returns sorted indices of retained representative junctions.
+    Each element of `records` is (donor_id, chrom_l, pos_l, chrom_r, pos_r).
+    Keying on `donor_id` (Steer 5 fix) collapses clonal SVs shared across multiple
+    aliquots of the same donor. Returns sorted indices of retained representatives.
     """
     order = sorted(range(len(records)), key=lambda i: records[i])
     kept: List[int] = []
     last_by_key: Dict[Tuple[str, str, str], List[Tuple[int, int]]] = {}
     for idx in order:
-        sample, cl, pl, cr, pr = records[idx]
-        key = (sample, cl, cr)
+        donor_id, cl, pl, cr, pr = records[idx]
+        key = (donor_id, cl, cr)
         prev = last_by_key.setdefault(key, [])
         dup = False
-        # Because sorted by pos_l, scan backwards while pl - prev_pl <= radius
         for prev_pl, prev_pr in reversed(prev):
             if pl - prev_pl > radius:
                 break
@@ -321,6 +391,20 @@ def dedup_junctions(
             kept.append(idx)
     kept.sort()
     return kept
+
+
+def _parse_weft_outputs(out_prefix: Path) -> Tuple[dict, List[dict]]:
+    with open(f"{out_prefix}.summary.json", "r", encoding="utf-8") as fh:
+        summary = json.load(fh)
+    order2_rows: List[dict] = []
+    o2_path = Path(f"{out_prefix}.order2.tsv")
+    if o2_path.exists():
+        with open(o2_path, "r", encoding="utf-8") as fh:
+            header = fh.readline().rstrip("\n").split("\t")
+            for line in fh:
+                parts = line.rstrip("\n").split("\t")
+                order2_rows.append(dict(zip(header, parts)))
+    return summary, order2_rows
 
 
 def run_weft_discrete(
@@ -377,21 +461,67 @@ def run_weft_discrete(
         env = os.environ.copy()
         env["RAYON_NUM_THREADS"] = str(threads)
         subprocess.run(cmd, check=True, env=env)
+        return _parse_weft_outputs(out_prefix)
+    finally:
+        if tmp is not None:
+            tmp.cleanup()
 
-        with open(f"{out_prefix}.summary.json", "r", encoding="utf-8") as fh:
-            summary = json.load(fh)
 
-        order2_rows: List[dict] = []
-        o2_path = Path(f"{out_prefix}.order2.tsv")
-        if o2_path.exists():
-            with open(o2_path, "r", encoding="utf-8") as fh:
-                header = fh.readline().rstrip("\n").split("\t")
-                for line in fh:
-                    parts = line.rstrip("\n").split("\t")
-                    row = dict(zip(header, parts))
-                    order2_rows.append(row)
+def run_weft_factorial(
+    rows: Sequence[Tuple[str, int, int, str]] | Sequence[Tuple[str, int, int]],
+    n_perm: int = 500,
+    seed: int = 271828,
+    threads: int = 8,
+    max_order: int = 2,
+    offsets: Optional[Sequence[int]] = None,
+    exclude_offsets: Optional[Sequence[int]] = None,
+    weft_bin: str = FROZEN_WEFT_BIN,
+    work_dir: Optional[Path] = None,
+) -> Tuple[dict, List[dict]]:
+    """Run frozen WEFT v1.0.0 `factorial` (2x2x4^k dd IPF) mode (input: seq, cond, group, [stratum])."""
+    if threads > 12:
+        raise ValueError(f"Local ceiling violated: threads={threads} > 12")
 
-        return summary, order2_rows
+    managed = work_dir is None
+    tmp = tempfile.TemporaryDirectory(prefix="weft_chimera_dd_") if managed else None
+    base = Path(tmp.name) if managed else Path(work_dir)
+    base.mkdir(parents=True, exist_ok=True)
+    try:
+        in_tsv = base / "input.tsv"
+        out_prefix = base / "out"
+        with open(in_tsv, "w", encoding="ascii") as fh:
+            for r in rows:
+                if len(r) == 4:
+                    fh.write(f"{r[0]}\t{r[1]}\t{r[2]}\t{r[3]}\n")
+                else:
+                    fh.write(f"{r[0]}\t{r[1]}\t{r[2]}\n")
+
+        cmd = [
+            weft_bin,
+            "factorial",
+            "--input",
+            str(in_tsv),
+            "--output-prefix",
+            str(out_prefix),
+            "--max-order",
+            str(max_order),
+            "--n-perm",
+            str(n_perm),
+            "--seed",
+            str(seed),
+            "--threads",
+            str(threads),
+            "--quiet",
+        ]
+        if offsets is not None:
+            cmd.extend(["--offsets", ",".join(str(x) for x in offsets)])
+        if exclude_offsets is not None and len(exclude_offsets) > 0:
+            cmd.extend(["--exclude-offsets", ",".join(str(x) for x in exclude_offsets)])
+
+        env = os.environ.copy()
+        env["RAYON_NUM_THREADS"] = str(threads)
+        subprocess.run(cmd, check=True, env=env)
+        return _parse_weft_outputs(out_prefix)
     finally:
         if tmp is not None:
             tmp.cleanup()

@@ -3,19 +3,59 @@
   "unit_tests": {
     "walsh_gram_max_err": 2.220446049250313e-16,
     "max_parseval_err_100rand": 7.105427357601002e-15,
-    "mh_shift_invariance_ok": true,
-    "mh_len_recovered": 3,
-    "untrimmed_tautology_verified": true,
-    "dedup_ok": true
+    "adversarial_classifier": {
+      "n_cases_tested": 17,
+      "single_regime": {
+        "+U_WC": "WC_CRUCIFORM",
+        "-U_WC": "DEPLETED_WC",
+        "+U_ID": "IDENTITY",
+        "-U_ID": "DEPLETED_ID",
+        "+U_RY_MIRROR": "HDNA_RY_TRACT",
+        "-U_RY_MIRROR": "Z_DNA_ALT_RY",
+        "+U_Z_ALT": "Z_DNA_ALT_RY",
+        "+U_G4_HOM": "G4_HOMOPAIR",
+        "-U_G4_HOM": "DEPLETED_G4",
+        "E_RS_SYM": "OTHER"
+      },
+      "trans_regime": {
+        "+U_ID": "TRANS_ID_MH",
+        "+U_WC": "TRANS_WC",
+        "+U_RY_MIRROR": "TRANS_RY",
+        "-U_RY_MIRROR": "TRANS_ALT_RY",
+        "-U_ID": "DEPLETED_ID",
+        "-U_WC": "DEPLETED_WC",
+        "E_RS_SYM": "TRANS_OTHER"
+      },
+      "all_exact": true
+    },
+    "brute_force_canonicalizer": {
+      "long_homology_leaks_of_100": 0,
+      "exact_mh50_boundary_noninv_of_50": 0,
+      "short_span_1_to_6bp_noninv_of_3000": 0,
+      "short_span_disjoint_leaks_of_3000": 0,
+      "all_4_orientations_noninv_of_2000": {
+        "++": 0,
+        "+-": 0,
+        "-+": 0,
+        "--": 0
+      },
+      "donor_dedup_ok": true,
+      "split_seal_rules_ok": true
+    }
   },
   "controls": {
     "WC_CRUCIFORM": {
       "name": "WC_CRUCIFORM",
       "n_fg": 1500,
       "n_bg": 1500,
+      "n_perm": 500,
+      "empirical_p_floor": 0.001996,
       "order1_n_sig_05": 0,
       "order1_min_p_adj": 0.499001996,
       "order2_n_sig_01": 6,
+      "order2_sig_01_class_counts": {
+        "WC_CRUCIFORM": 6
+      },
       "order2_min_p_adj": 2.17090828e-16,
       "lambda_2": 1.049988,
       "targets": [
@@ -25,6 +65,7 @@
             18
           ],
           "g2": 717.94046239,
+          "p_emp": 0.00199600798,
           "p_adj": 2.17090828e-16,
           "class": "WC_CRUCIFORM",
           "cos_WC": 0.9843,
@@ -40,6 +81,7 @@
             19
           ],
           "g2": 698.32559648,
+          "p_emp": 0.00199600798,
           "p_adj": 2.90696918e-16,
           "class": "WC_CRUCIFORM",
           "cos_WC": 0.9954,
@@ -55,6 +97,7 @@
             20
           ],
           "g2": 663.39026131,
+          "p_emp": 0.00199600798,
           "p_adj": 4.99344435e-16,
           "class": "WC_CRUCIFORM",
           "cos_WC": 0.9947,
@@ -70,6 +113,7 @@
             21
           ],
           "g2": 710.96844075,
+          "p_emp": 0.00199600798,
           "p_adj": 2.40607244e-16,
           "class": "WC_CRUCIFORM",
           "cos_WC": 0.9881,
@@ -85,6 +129,7 @@
             22
           ],
           "g2": 677.07301372,
+          "p_emp": 0.00199600798,
           "p_adj": 4.02650317e-16,
           "class": "WC_CRUCIFORM",
           "cos_WC": 0.9911,
@@ -100,6 +145,7 @@
             23
           ],
           "g2": 700.65993583,
+          "p_emp": 0.00199600798,
           "p_adj": 2.80649353e-16,
           "class": "WC_CRUCIFORM",
           "cos_WC": 0.9862,
@@ -111,20 +157,27 @@
         }
       ],
       "rnafold_comparator": {
-        "fg_mean_mfe": -7.085,
-        "bg_mean_mfe": -4.222,
-        "delta_mfe": -2.863,
-        "auroc": 0.7131,
-        "ttest_p": 1.2779516767922328e-35
+        "viennarna_params": "DNA_Mathews2004",
+        "fg_mean_mfe": -4.044,
+        "bg_mean_mfe": -1.745,
+        "delta_mfe": -2.299,
+        "auroc": 0.7649,
+        "ttest_p": 8.372483292412364e-56
       }
     },
     "HDNA_RY_MIRROR": {
       "name": "HDNA_RY_MIRROR",
       "n_fg": 1500,
       "n_bg": 1500,
+      "n_perm": 500,
+      "empirical_p_floor": 0.001996,
       "order1_n_sig_05": 0,
       "order1_min_p_adj": 0.341317365,
       "order2_n_sig_01": 66,
+      "order2_sig_01_class_counts": {
+        "HDNA_RY_TRACT": 60,
+        "IDENTITY": 6
+      },
       "order2_min_p_adj": 7.81948619e-31,
       "lambda_2": 1.098353,
       "targets": [
@@ -134,6 +187,7 @@
             18
           ],
           "g2": 802.64771921,
+          "p_emp": 0.00199600798,
           "p_adj": 6.66095903e-30,
           "class": "IDENTITY",
           "cos_WC": -0.3244,
@@ -149,6 +203,7 @@
             19
           ],
           "g2": 721.46348035,
+          "p_emp": 0.00199600798,
           "p_adj": 9.30515098e-29,
           "class": "IDENTITY",
           "cos_WC": -0.3464,
@@ -164,6 +219,7 @@
             20
           ],
           "g2": 746.45212474,
+          "p_emp": 0.00199600798,
           "p_adj": 4.01491848e-29,
           "class": "IDENTITY",
           "cos_WC": -0.3517,
@@ -179,6 +235,7 @@
             21
           ],
           "g2": 874.95432553,
+          "p_emp": 0.00199600798,
           "p_adj": 7.81948619e-31,
           "class": "IDENTITY",
           "cos_WC": -0.3136,
@@ -194,6 +251,7 @@
             22
           ],
           "g2": 759.11466968,
+          "p_emp": 0.00199600798,
           "p_adj": 2.6491978e-29,
           "class": "IDENTITY",
           "cos_WC": -0.4578,
@@ -209,6 +267,7 @@
             23
           ],
           "g2": 752.50946737,
+          "p_emp": 0.00199600798,
           "p_adj": 3.28806673e-29,
           "class": "IDENTITY",
           "cos_WC": -0.2626,
@@ -220,20 +279,26 @@
         }
       ],
       "rnafold_comparator": {
-        "fg_mean_mfe": -3.362,
-        "bg_mean_mfe": -4.177,
-        "delta_mfe": 0.815,
-        "auroc": 0.4117,
-        "ttest_p": 1.3641406807382038e-06
+        "viennarna_params": "DNA_Mathews2004",
+        "fg_mean_mfe": -1.37,
+        "bg_mean_mfe": -1.887,
+        "delta_mfe": 0.517,
+        "auroc": 0.3801,
+        "ttest_p": 2.9104963336178913e-08
       }
     },
     "DIRECT_REPEAT_ID": {
       "name": "DIRECT_REPEAT_ID",
       "n_fg": 1500,
       "n_bg": 1500,
+      "n_perm": 500,
+      "empirical_p_floor": 0.001996,
       "order1_n_sig_05": 0,
       "order1_min_p_adj": 0.518962076,
       "order2_n_sig_01": 6,
+      "order2_sig_01_class_counts": {
+        "IDENTITY": 6
+      },
       "order2_min_p_adj": 8.36882282e-151,
       "lambda_2": 1.001596,
       "targets": [
@@ -243,6 +308,7 @@
             16
           ],
           "g2": 775.05694324,
+          "p_emp": 0.00199600798,
           "p_adj": 4.06498243e-140,
           "class": "IDENTITY",
           "cos_WC": -0.2871,
@@ -258,6 +324,7 @@
             17
           ],
           "g2": 793.74582503,
+          "p_emp": 0.00199600798,
           "p_adj": 1.34667932e-143,
           "class": "IDENTITY",
           "cos_WC": -0.2833,
@@ -273,6 +340,7 @@
             18
           ],
           "g2": 832.45020623,
+          "p_emp": 0.00199600798,
           "p_adj": 8.36882282e-151,
           "class": "IDENTITY",
           "cos_WC": -0.4006,
@@ -288,6 +356,7 @@
             19
           ],
           "g2": 809.2083561,
+          "p_emp": 0.00199600798,
           "p_adj": 1.77911169e-146,
           "class": "IDENTITY",
           "cos_WC": -0.3979,
@@ -303,6 +372,7 @@
             20
           ],
           "g2": 822.09475407,
+          "p_emp": 0.00199600798,
           "p_adj": 7.0926387e-149,
           "class": "IDENTITY",
           "cos_WC": -0.2683,
@@ -318,6 +388,7 @@
             21
           ],
           "g2": 731.8959273,
+          "p_emp": 0.00199600798,
           "p_adj": 4.42044429e-132,
           "class": "IDENTITY",
           "cos_WC": -0.3543,
@@ -329,20 +400,27 @@
         }
       ],
       "rnafold_comparator": {
-        "fg_mean_mfe": -4.494,
-        "bg_mean_mfe": -4.187,
-        "delta_mfe": -0.307,
-        "auroc": 0.5244,
-        "ttest_p": 0.11189816640256724
+        "viennarna_params": "DNA_Mathews2004",
+        "fg_mean_mfe": -1.902,
+        "bg_mean_mfe": -1.827,
+        "delta_mfe": -0.074,
+        "auroc": 0.5033,
+        "ttest_p": 0.49891221320578744
       }
     },
     "Z_DNA_ALT_RY": {
       "name": "Z_DNA_ALT_RY",
       "n_fg": 1500,
       "n_bg": 1500,
+      "n_perm": 500,
+      "empirical_p_floor": 0.001996,
       "order1_n_sig_05": 1,
       "order1_min_p_adj": 0.0379241517,
       "order2_n_sig_01": 66,
+      "order2_sig_01_class_counts": {
+        "Z_DNA_ALT_RY": 36,
+        "HDNA_RY_TRACT": 30
+      },
       "order2_min_p_adj": 5.40441171e-49,
       "lambda_2": 1.046296,
       "targets": [
@@ -352,6 +430,7 @@
             11
           ],
           "g2": 373.09532199,
+          "p_emp": 0.00199600798,
           "p_adj": 2.2570515e-42,
           "class": "Z_DNA_ALT_RY",
           "cos_WC": 0.6079,
@@ -367,6 +446,7 @@
             12
           ],
           "g2": 381.2728372,
+          "p_emp": 0.00199600798,
           "p_adj": 4.29585107e-43,
           "class": "Z_DNA_ALT_RY",
           "cos_WC": 0.5865,
@@ -382,6 +462,7 @@
             13
           ],
           "g2": 343.01240505,
+          "p_emp": 0.00199600798,
           "p_adj": 1.18712241e-39,
           "class": "Z_DNA_ALT_RY",
           "cos_WC": 0.5981,
@@ -397,6 +478,7 @@
             15
           ],
           "g2": 324.65965738,
+          "p_emp": 0.00199600798,
           "p_adj": 6.19183194e-38,
           "class": "Z_DNA_ALT_RY",
           "cos_WC": 0.5652,
@@ -408,51 +490,59 @@
         }
       ],
       "rnafold_comparator": {
-        "fg_mean_mfe": -4.676,
-        "bg_mean_mfe": -4.502,
-        "delta_mfe": -0.175,
-        "auroc": 0.5127,
-        "ttest_p": 0.3466404562855659
+        "viennarna_params": "DNA_Mathews2004",
+        "fg_mean_mfe": -2.18,
+        "bg_mean_mfe": -1.858,
+        "delta_mfe": -0.322,
+        "auroc": 0.549,
+        "ttest_p": 0.0032773229029099387
       }
     },
     "POLQ_INTERRUPTED_MH_L64": {
       "name": "POLQ_INTERRUPTED_MH_L64",
       "n_fg": 1500,
       "n_bg": 1500,
+      "n_perm": 500,
+      "empirical_p_floor": 0.001996,
       "order1_n_sig_05": 0,
-      "order1_min_p_adj": 0.343313373,
+      "order1_min_p_adj": 0.231536926,
       "order2_n_sig_01": 3,
-      "order2_min_p_adj": 1.50474921e-61,
-      "lambda_2": 1.026376,
+      "order2_sig_01_class_counts": {
+        "TRANS_ID_MH": 3
+      },
+      "order2_min_p_adj": 1.58229006e-42,
+      "lambda_2": 1.001992,
       "targets": [
         {
           "pair": [
             17,
             49
           ],
-          "g2": 343.79152048,
-          "p_adj": 4.74032117e-55,
+          "g2": 282.48815255,
+          "p_emp": 0.00199600798,
+          "p_adj": 2.16095531e-42,
           "class": "TRANS_ID_MH",
-          "cos_WC": -0.4136,
-          "cos_id": 0.9873,
-          "cos_RY_mirror": 0.6036,
-          "cos_Z": -0.4665,
-          "c_RY": 1.492,
-          "parseval_err": 1.7763568394002505e-15
+          "cos_WC": -0.3823,
+          "cos_id": 0.991,
+          "cos_RY_mirror": 0.6488,
+          "cos_Z": -0.5107,
+          "c_RY": 1.4476,
+          "parseval_err": 0.0
         },
         {
           "pair": [
             18,
             50
           ],
-          "g2": 279.32349045,
-          "p_adj": 6.41622329e-44,
+          "g2": 250.40219814,
+          "p_emp": 0.00199600798,
+          "p_adj": 4.11974727e-37,
           "class": "TRANS_ID_MH",
-          "cos_WC": -0.3093,
-          "cos_id": 0.9879,
-          "cos_RY_mirror": 0.6345,
-          "cos_Z": -0.5862,
-          "c_RY": 1.4021,
+          "cos_WC": -0.3376,
+          "cos_id": 0.981,
+          "cos_RY_mirror": 0.5464,
+          "cos_Z": -0.4495,
+          "c_RY": 1.1507,
           "parseval_err": 0.0
         },
         {
@@ -460,19 +550,25 @@
             19,
             51
           ],
-          "g2": 381.42674763,
-          "p_adj": 1.50474921e-61,
+          "g2": 283.31068281,
+          "p_emp": 0.00199600798,
+          "p_adj": 1.58229006e-42,
           "class": "TRANS_ID_MH",
-          "cos_WC": -0.3672,
-          "cos_id": 0.9929,
-          "cos_RY_mirror": 0.6243,
-          "cos_Z": -0.5123,
-          "c_RY": 1.6355,
-          "parseval_err": 8.881784197001252e-16
+          "cos_WC": -0.369,
+          "cos_id": 0.988,
+          "cos_RY_mirror": 0.6316,
+          "cos_Z": -0.5012,
+          "c_RY": 1.4062,
+          "parseval_err": 1.7763568394002505e-15
         }
       ],
       "rnafold_comparator": null,
-      "exact_mh_counter_delta_m": 0.0
+      "exact_mh_counter_computed": {
+        "fg_mean_mh": 1.026667,
+        "bg_mean_mh": 1.003333,
+        "delta_m": 0.023333,
+        "mannwhitney_p": 0.48630617286306743
+      }
     }
   },
   "all_assertions_passed": true

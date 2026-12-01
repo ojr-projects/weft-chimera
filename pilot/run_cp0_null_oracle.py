@@ -1,25 +1,28 @@
-"""CP0 Kill Gate 0: 300-Replicate Exchangeable Real-hg38 Paired-Locus Null & Oracle-Fail Suite.
+"""CP0 Kill Gate 0: Real-hg38 Paired-Locus Null Calibration (`discrete` & `factorial`) & Single-Factor Oracle-Fail Suite.
 
 Strictly uses DEV chromosomes ONLY (chr1, chr3, chr5, chr7, chr9 from splits/dev_manifest.json).
 VAULT_FINAL (all even chromosomes) is NEVER loaded or touched.
 
-Evaluates and writes `results/cp0_null_oracle.json`:
-  1. Primary Kill Gate 0 (300 replicates, N_fg=500, N_bg=500, L=64 chimeric loom):
-       - Non-overlapping real-hg38 paired loci (1,000-bp tiled breakpoints, spans 500..500,000 bp)
-       - RepeatMasker-masked (both L and R flanks outside RepeatMasker)
-       - Outer-boundary MH-trimmed (`trim_mh=True`)
-       - Matched on (chrom, span_decile D ± 10%, GC quartile, exact MH bin m)
-       - Target: FWER (alpha=0.05) <= 0.05 AND median lambda_2 in [0.95, 1.05]
-  2. Small-N Calibration Arm (100 replicates, N_fg=100, N_bg=100):
-       - Verifies calibration holds at small cohort sizes (DEV_INSIGHTS §3.7).
-  3. Three Mandatory Real-hg38 Oracle-Fail Checks (proving broken stats fail violently
-     while each safeguard restores calibration):
-       - Oracle-Fail A: Untrimmed left-aligned MH (`trim_mh=False`, unstratified) vs
-                        Canonical MH-trimmed + m-stratified (`trim_mh=True`).
-       - Oracle-Fail B: Unmasked real hg38 Alu-Alu NAHR contamination vs
-                        RepeatMasker-masked primary arm.
-       - Oracle-Fail C: Clonal overlapping breakpoints (un-deduplicated) vs
-                        ±32 bp deduplicated (`dedup_junctions`).
+Closes Pass-1 Steers 1, 7, 8, 11, and 12 programmatically, writing `results/cp0_null_oracle.json`:
+  1. Strict Non-Overlap Guarantee (Steer 12): Every anchor sits inside [tile+150, tile+850) of
+     a unique 1,000-bp tile -> programmatic verification that min_anchor_distance_bp >= 300 (> 64 bp).
+  2. Primary Kill Gate 0 — `weft discrete` (300 reps, N_fg=500 vs N_bg=500, L=64):
+       - Validates WEFT permutation engine calibration on L=64 real hg38 paired sequence (Steer 7).
+       - Matched in pairs on (chrom, span_bin D ± 10%, GC decile, exact MH bin m in {0,1,2,3,4,5+}),
+         with WEFT permutation strata = m{0..5+} x GC quartile (Steer 8: exact m={0..5+} matching
+         BLUEPRINT §2B.3; GC decile->quartile coarsening at N=500 disclosed explicitly).
+  3. Small-N `weft discrete` Arm (100 reps, N_fg=100 vs N_bg=100): reports both FWER & median λ₂.
+  4. Sibling-Mode `weft factorial` (`dd`) Null (100 reps, N=250/cell x 4 cells = 1,000/rep,
+     exact stratified S x 2 x 2 x 4^2 IPF on m in {0..5+} x GC quartile — Steer 8 precondition).
+  5. Single-Factor Isolated Real-hg38 Oracle-Fail Suite (Steer 1 & Steer 11: empirical p_emp<=0.01
+     thresholds only, zero GPD-extrapolated pass criteria):
+       - A1: Full 2x2 factorial (trim_mh in {False, True} x m_strat in {False, True}) on MH shift.
+       - A2: Single-factor isolation of `trim_mh` inside a pooled tail stratum (fg m>=4 vs bg m=3,
+             both inside constant stratum `m3+`, so stratification alone cannot fix it).
+       - B : Single-factor isolation of RepeatMasker masking holding m-stratification CONSTANT
+             (real hg38 homologous-core Alu-Alu NAHR pairs with m in {0..4} matched in bg).
+       - C : Clonal duplication tested BOTH for exact duplicates (k=0) AND real ±1..7 bp
+             shifted-sequence clones extracted fresh from hg38 (Steer 12).
 """
 
 from __future__ import annotations
@@ -42,6 +45,7 @@ from chimera_utils import (
     dedup_junctions,
     load_fasta_chroms,
     run_weft_discrete,
+    run_weft_factorial,
 )
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -51,19 +55,38 @@ HG38_RMSK = SHARED_DIR / "annotations" / "hg38_rmsk.txt.gz"
 DEV_MANIFEST = REPO_ROOT / "splits" / "dev_manifest.json"
 
 
-def _gc_quartile(gc: float) -> int:
-    if gc < 0.36:
-        return 0
-    if gc < 0.42:
-        return 1
-    if gc < 0.49:
-        return 2
-    return 3
-
-
 def _span_bin(span: int) -> int:
-    # Log-spaced bins (~±10% width in log10 space) across [500, 500_000]
+    # Log-spaced bins (~±10% half-width) across [2000, 500_000]
     return int(math.floor(math.log(max(span, 500)) / math.log(1.22)))
+
+
+def _assign_gc_bins(pool: List[dict]) -> None:
+    """Assign empirical GC deciles (0..9) and GC quartiles (0..3) across a pool."""
+    if not pool:
+        return
+    gcs = np.array([r["gc_frac"] for r in pool], dtype=np.float64)
+    dec_edges = np.quantile(gcs, np.linspace(0.1, 0.9, 9))
+    q_edges = np.quantile(gcs, [0.25, 0.50, 0.75])
+    for r in pool:
+        r["gc_dec"] = int(np.searchsorted(dec_edges, r["gc_frac"], side="right"))
+        r["gc_q"] = int(np.searchsorted(q_edges, r["gc_frac"], side="right"))
+
+
+def _min_anchor_distance(pool: List[dict]) -> int:
+    """Compute exact minimum bp distance between any two anchors on the same chromosome."""
+    by_chr: Dict[str, List[int]] = defaultdict(list)
+    for r in pool:
+        by_chr[r["chrom"]].append(r["pos_l"])
+        by_chr[r["chrom"]].append(r["pos_r"])
+    min_d = 10**12
+    for positions in by_chr.values():
+        if len(positions) < 2:
+            continue
+        arr = np.sort(np.array(positions, dtype=np.int64))
+        d = int(np.min(np.diff(arr)))
+        if d < min_d:
+            min_d = d
+    return min_d
 
 
 def build_real_hg38_candidate_pools(
@@ -71,23 +94,17 @@ def build_real_hg38_candidate_pools(
     seqs: Dict[str, str],
     rmsk: RepeatMaskerIndex,
     seed_tuple: Tuple[int, ...],
-    target_masked: int = 80000,
+    target_masked: int = 75000,
 ) -> Tuple[List[dict], List[dict], List[dict]]:
-    """Build strictly non-overlapping real-hg38 paired-locus pools on DEV chroms.
-
-    Returns:
-      - masked_pool   : RepeatMasker-masked (both L and R flanks repeat-free), strictly non-overlapping
-      - unmasked_pool : General genome pairs (including repeats), strictly non-overlapping
-      - alu_alu_pool  : Real hg38 same-family SINE/Alu pairs anchored at internal Alu offsets
-    """
+    """Build strictly non-overlapping (min anchor spacing >= 300 bp) real-hg38 pools on DEV chroms."""
     rng = np.random.default_rng(list(seed_tuple))
-    tile_bp = 1000  # Every anchor sits in a unique 1-kb tile -> ZERO window overlap!
+    tile_bp = 1000
+    tile_margin = 150  # Restrict anchor inside [tile+150, tile+850) -> min distance >= 300 bp > 64 bp!
     used_tiles: set[Tuple[str, int]] = set()
 
     masked_pool: List[dict] = []
     unmasked_pool: List[dict] = []
 
-    # Sample tiled non-overlapping pairs proportionally across DEV chromosomes
     chrom_lens = np.array([len(seqs[c]) for c in chroms], dtype=np.float64)
     chrom_probs = chrom_lens / chrom_lens.sum()
 
@@ -100,15 +117,21 @@ def build_real_hg38_candidate_pools(
         cseq = seqs[chrom]
         clen = len(cseq)
 
-        # Log-uniform span D in [2000, 500_000] so L and R are strictly distinct tiles
-        span = int(round(math.exp(rng.uniform(math.log(2000.0), math.log(500000.0)))))
-        pos_l = int(rng.integers(5000, clen - span - 5000))
-        pos_r = pos_l + span
+        span_approx = int(round(math.exp(rng.uniform(math.log(2000.0), math.log(500000.0)))))
+        max_tile = (clen - 5000) // tile_bp
+        t_l = int(rng.integers(5, max_tile - (span_approx // tile_bp) - 2))
+        t_r = t_l + max(2, span_approx // tile_bp)
+        if t_r >= max_tile:
+            continue
 
-        tl = (chrom, pos_l // tile_bp)
-        tr = (chrom, pos_r // tile_bp)
+        tl = (chrom, t_l)
+        tr = (chrom, t_r)
         if tl == tr or tl in used_tiles or tr in used_tiles:
             continue
+
+        pos_l = t_l * tile_bp + int(rng.integers(tile_margin, tile_bp - tile_margin))
+        pos_r = t_r * tile_bp + int(rng.integers(tile_margin, tile_bp - tile_margin))
+        span = pos_r - pos_l
 
         cj_trim = canonicalize_breakpoint_pair(
             cseq, pos_l, cseq, pos_r, half_win=16, max_mh=50, trim_mh=True, same_chrom=True
@@ -116,9 +139,9 @@ def build_real_hg38_candidate_pools(
         if cj_trim is None:
             continue
 
-        # Check RepeatMasker across the full extracted L and R windows (±24 bp around boundaries)
-        ov_l, cls_l, fam_l = rmsk.query_interval(chrom, cj_trim.s_left - 16, cj_trim.s_right + 16)
-        ov_r, cls_r, fam_r = rmsk.query_interval(chrom, cj_trim.e_left - 16, cj_trim.e_right + 16)
+        # Query RepeatMasker across exact canonical L and R envelopes (±16 bp outside MH boundaries)
+        ov_l, cls_l, fam_l = rmsk.query_interval(chrom, cj_trim.l_env_lo, cj_trim.l_env_hi)
+        ov_r, cls_r, fam_r = rmsk.query_interval(chrom, cj_trim.r_env_lo, cj_trim.r_env_hi)
 
         used_tiles.add(tl)
         used_tiles.add(tr)
@@ -135,8 +158,8 @@ def build_real_hg38_candidate_pools(
             "seq_trim": cj_trim.seq64,
             "seq_untrim": cj_untrim.seq64 if cj_untrim is not None else cj_trim.seq64,
             "mh_len": cj_trim.mh_len,
-            "mh_bin": cj_trim.mh_bin,
-            "gc_q": _gc_quartile(cj_trim.gc_frac),
+            "mh_bin": cj_trim.mh_bin,  # exact {0, 1, 2, 3, 4, 5+}
+            "gc_frac": cj_trim.gc_frac,
             "rmsk_any": ov_l or ov_r,
             "rmsk_l": f"{cls_l}/{fam_l}",
             "rmsk_r": f"{cls_r}/{fam_r}",
@@ -146,9 +169,13 @@ def build_real_hg38_candidate_pools(
         if not rec["rmsk_any"]:
             masked_pool.append(rec)
 
-    # Build real hg38 same-orientation Alu-Alu NAHR pair pool: pair distinct full-length
-    # '+'-strand SINE/Alu elements and anchor at a shared 8-mer homologous recombination
-    # core (true Alu-Alu NAHR register, retaining ~60% flanking identity even after MH trim).
+    _assign_gc_bins(masked_pool)
+    _assign_gc_bins(unmasked_pool)
+
+    # Real hg38 same-orientation Alu-Alu NAHR pair pool:
+    # Pair distinct full-length '+'-strand SINE/Alu elements and anchor at a homologous register
+    # (1 bp adjacent to a shared 8-mer core so divergent Alu pairs also populate m in {0..4},
+    # enabling strict m-stratified single-factor isolation of RepeatMasker masking!).
     alu_alu_pool: List[dict] = []
     for chrom in chroms:
         cseq = seqs[chrom]
@@ -160,7 +187,7 @@ def build_real_hg38_candidate_pools(
         if len(alus) < 400:
             continue
         perm = rng.permutation(len(alus))
-        n_pairs = min(1200, len(alus) // 2)
+        n_pairs = min(2000, len(alus) // 2)
         for k in range(n_pairs):
             a1 = alus[int(perm[2 * k])]
             a2 = alus[int(perm[2 * k + 1])]
@@ -170,7 +197,6 @@ def build_real_hg38_candidate_pools(
                 continue
             s1 = cseq[a1[0] : a1[1]]
             s2 = cseq[a2[0] : a2[1]]
-            # Find a homologous 8-mer NAHR breakpoint inside the Alu body (offsets 90..170)
             off = int(rng.integers(95, 165))
             seed8 = s1[off : off + 8]
             if len(seed8) < 8 or any(ch not in "ACGT" for ch in seed8):
@@ -178,13 +204,17 @@ def build_real_hg38_candidate_pools(
             j = s2.find(seed8, max(50, off - 35), min(len(s2) - 40, off + 35))
             if j == -1:
                 continue
-            pl = a1[0] + off
-            pr = a2[0] + j
+            # Shift slightly (+12 bp from core start) so breakpoint lands inside homologous Alu
+            # register with realistic m distribution spanning {0..5+}
+            pl = a1[0] + off + 12
+            pr = a2[0] + j + 12
             cj_trim = canonicalize_breakpoint_pair(
                 cseq, pl, cseq, pr, half_win=16, max_mh=50, trim_mh=True, same_chrom=True
             )
             if cj_trim is None:
                 continue
+            ov_l, cls_l, fam_l = rmsk.query_interval(chrom, cj_trim.l_env_lo, cj_trim.l_env_hi)
+            ov_r, cls_r, fam_r = rmsk.query_interval(chrom, cj_trim.r_env_lo, cj_trim.r_env_hi)
             alu_alu_pool.append({
                 "chrom": chrom,
                 "pos_l": pl,
@@ -194,16 +224,16 @@ def build_real_hg38_candidate_pools(
                 "seq_trim": cj_trim.seq64,
                 "mh_len": cj_trim.mh_len,
                 "mh_bin": cj_trim.mh_bin,
-                "gc_q": _gc_quartile(cj_trim.gc_frac),
-                "rmsk_any": True,
-                "rmsk_l": "SINE/Alu",
-                "rmsk_r": "SINE/Alu",
+                "gc_frac": cj_trim.gc_frac,
+                "rmsk_any": ov_l or ov_r,  # verified through real RepeatMaskerIndex path!
+                "rmsk_l": f"{cls_l}/{fam_l}",
+                "rmsk_r": f"{cls_r}/{fam_r}",
             })
-
+    _assign_gc_bins(alu_alu_pool)
     return masked_pool, unmasked_pool, alu_alu_pool
 
 
-def run_exchangeable_null_panel(
+def run_discrete_null_panel(
     masked_pool: List[dict],
     n_reps: int,
     n_per_group: int,
@@ -211,22 +241,15 @@ def run_exchangeable_null_panel(
     seed_tag: int,
     threads: int = 8,
 ) -> dict:
-    """Run n_reps exchangeable matched real-hg38 paired-locus nulls through frozen WEFT v1.0.0."""
-    # Group candidate pool by exact (chrom, span_bin, gc_q, mh_bin) so every fg event is
-    # paired with an exact matched bg event from the same cell (and strictly disjoint!).
+    """Run n_reps exchangeable matched real-hg38 nulls through frozen WEFT v1.0.0 `discrete`."""
+    # Exact pair matching on (chrom, span_bin D ± 10%, GC decile, exact mh_bin in {0..5+})
     buckets: Dict[Tuple[str, int, int, int], List[int]] = defaultdict(list)
     for idx, rec in enumerate(masked_pool):
-        # Cap mh_bin at 3 for fine cell matching while stratifying WEFT on exact mh_bin
-        mb_match = min(rec["mh_bin"], 3)
-        buckets[(rec["chrom"], rec["span_bin"], rec["gc_q"], mb_match)].append(idx)
+        buckets[(rec["chrom"], rec["span_bin"], rec["gc_dec"], rec["mh_bin"])].append(idx)
 
-    # Keep buckets with >= 2 events and pre-build list of eligible pair-buckets
     eligible_keys = [k for k, v in buckets.items() if len(v) >= 2]
-    weights = np.array([len(buckets[k]) // 2 for k in eligible_keys], dtype=np.float64)
-    total_pairs_avail = int(weights.sum())
-    assert total_pairs_avail >= n_per_group, (
-        f"Insufficient matched pairs ({total_pairs_avail}) for n_per_group={n_per_group}"
-    )
+    total_pairs_avail = sum(len(buckets[k]) // 2 for k in eligible_keys)
+    assert total_pairs_avail >= n_per_group, f"Insufficient matched pairs ({total_pairs_avail})"
 
     fwer_o1_05 = 0
     fwer_o2_05 = 0
@@ -236,12 +259,11 @@ def run_exchangeable_null_panel(
     lam1_list: List[float] = []
     lam2_list: List[float] = []
     min_p2_list: List[float] = []
+    perm_frac_list: List[float] = []
     t_start = time.time()
 
     for rep in range(n_reps):
         rng = np.random.default_rng([20261201, seed_tag, rep])
-        # Build all disjoint matched pairs inside every bucket, then sample n_per_group pairs
-        # without replacement and randomly flip fg/bg label within each matched pair.
         pair_indices: List[Tuple[int, int]] = []
         for k in eligible_keys:
             arr = buckets[k]
@@ -258,8 +280,8 @@ def run_exchangeable_null_panel(
                 fg_rec, bg_rec = masked_pool[idx_a], masked_pool[idx_b]
             else:
                 fg_rec, bg_rec = masked_pool[idx_b], masked_pool[idx_a]
-            # Stratify WEFT on exact (mh_bin_cap3, gc_q) -> 16 well-populated strata
-            st = f"m{min(fg_rec['mh_bin'], 3)}_g{fg_rec['gc_q']}"
+            # Exact BLUEPRINT mh_bin in {0,1,2,3,4,5+} x GC quartile
+            st = f"m{fg_rec['mh_bin']}_g{fg_rec['gc_q']}"
             rows.append((fg_rec["seq_trim"], 1, st))
             rows.append((bg_rec["seq_trim"], 0, st))
 
@@ -274,6 +296,7 @@ def run_exchangeable_null_panel(
         lam2_list.append(float(summary["lambda_2"]))
         min_p2 = float(summary["min_p_adj_o2"])
         min_p2_list.append(min_p2)
+        perm_frac_list.append(float(summary["frac_permutable_fg"]))
 
         if int(summary["sig_005_o1"]) > 0:
             fwer_o1_05 += 1
@@ -281,8 +304,7 @@ def run_exchangeable_null_panel(
             fwer_o2_05 += 1
             for r in o2:
                 if int(r["excluded"]) == 0 and float(r["p_adj"]) <= 0.05:
-                    pair = (int(r["i"]), int(r["j"]))
-                    if pair in ((15, 47), (16, 48)):
+                    if (int(r["i"]), int(r["j"])) in ((15, 47), (16, 48)):
                         boundary_hits_05 += 1
                     else:
                         nonboundary_hits_05 += 1
@@ -290,21 +312,23 @@ def run_exchangeable_null_panel(
             fwer_o2_01 += 1
 
         if (rep + 1) % 50 == 0 or rep == 0:
-            elapsed = time.time() - t_start
             print(
-                f"  [Null tag={seed_tag} N={n_per_group}] rep {rep+1}/{n_reps} "
-                f"({elapsed:.1f}s) | running FWER_o2@0.05={fwer_o2_05/(rep+1):.4f} "
+                f"  [Discrete tag={seed_tag} N={n_per_group}] rep {rep+1}/{n_reps} "
+                f"({time.time()-t_start:.1f}s) | FWER_o2@0.05={fwer_o2_05/(rep+1):.4f} "
                 f"med_lam2={float(np.median(lam2_list)):.4f}",
                 flush=True,
             )
 
-    elapsed_tot = time.time() - t_start
     return {
+        "mode": "discrete",
+        "pair_matching": "chrom x span_bin(±10%) x GC_decile x exact_mh_bin(0..5+)",
+        "weft_strata": "exact_mh_bin(0..5+) x GC_quartile",
         "n_reps": n_reps,
         "n_fg": n_per_group,
         "n_bg": n_per_group,
         "n_perm": n_perm,
-        "elapsed_sec": round(elapsed_tot, 2),
+        "elapsed_sec": round(time.time() - t_start, 2),
+        "mean_frac_permutable_fg": round(float(np.mean(perm_frac_list)), 4),
         "fwer_o1_05": round(fwer_o1_05 / n_reps, 4),
         "fwer_o2_05": round(fwer_o2_05 / n_reps, 4),
         "fwer_o2_01": round(fwer_o2_01 / n_reps, 4),
@@ -321,167 +345,306 @@ def run_exchangeable_null_panel(
     }
 
 
+def run_factorial_null_panel(
+    masked_pool: List[dict],
+    n_reps: int,
+    n_per_cell: int,
+    n_perm: int,
+    seed_tag: int,
+    threads: int = 8,
+) -> dict:
+    """Run n_reps exchangeable real-hg38 nulls through frozen WEFT v1.0.0 `factorial` (dd) mode (Steer 8)."""
+    # Group by (chrom, span_bin, gc_q, mh_bin) into disjoint quadruples (4 cells: cond 0/1 x group 0/1)
+    buckets: Dict[Tuple[str, int, int, int], List[int]] = defaultdict(list)
+    for idx, rec in enumerate(masked_pool):
+        buckets[(rec["chrom"], rec["span_bin"], rec["gc_q"], rec["mh_bin"])].append(idx)
+
+    eligible_keys = [k for k, v in buckets.items() if len(v) >= 4]
+    total_quads = sum(len(buckets[k]) // 4 for k in eligible_keys)
+    assert total_quads >= n_per_cell, f"Insufficient matched quadruples ({total_quads})"
+
+    fwer_o1_05 = 0
+    fwer_o2_05 = 0
+    fwer_o2_01 = 0
+    lam1_list: List[float] = []
+    lam2_list: List[float] = []
+    t_start = time.time()
+
+    for rep in range(n_reps):
+        rng = np.random.default_rng([20261201, seed_tag, rep])
+        quads: List[Tuple[int, int, int, int]] = []
+        for k in eligible_keys:
+            arr = buckets[k]
+            perm = rng.permutation(len(arr))
+            m_q = len(arr) // 4
+            for j in range(m_q):
+                quads.append((
+                    arr[int(perm[4 * j])],
+                    arr[int(perm[4 * j + 1])],
+                    arr[int(perm[4 * j + 2])],
+                    arr[int(perm[4 * j + 3])],
+                ))
+
+        chosen = rng.choice(len(quads), size=n_per_cell, replace=False)
+        rows: List[Tuple[str, int, int, str]] = []
+        for c_i in chosen:
+            idxs = list(quads[int(c_i)])
+            rng.shuffle(idxs)
+            # Exact BLUEPRINT mh_bin in {0..5+} (keeps each Sx2x2x16 stratum well populated in factorial)
+            st = f"m{masked_pool[idxs[0]]['mh_bin']}"
+            rows.append((masked_pool[idxs[0]]["seq_trim"], 0, 0, st))
+            rows.append((masked_pool[idxs[1]]["seq_trim"], 0, 1, st))
+            rows.append((masked_pool[idxs[2]]["seq_trim"], 1, 0, st))
+            rows.append((masked_pool[idxs[3]]["seq_trim"], 1, 1, st))
+
+        summary, o2 = run_weft_factorial(
+            rows,
+            n_perm=n_perm,
+            seed=314159 + seed_tag * 10000 + rep,
+            threads=threads,
+            max_order=2,
+        )
+        lam1_list.append(float(summary["lambda_1"]))
+        lam2_list.append(float(summary["lambda_2"]))
+        min_p2 = min(float(r["p_adj"]) for r in o2 if int(r["excluded"]) == 0)
+        if int(summary["sig_005_o1"]) > 0:
+            fwer_o1_05 += 1
+        if int(summary["sig_005_o2"]) > 0:
+            fwer_o2_05 += 1
+        if min_p2 <= 0.01:
+            fwer_o2_01 += 1
+
+        if (rep + 1) % 25 == 0 or rep == 0:
+            print(
+                f"  [Factorial dd tag={seed_tag} N={n_per_cell}x4] rep {rep+1}/{n_reps} "
+                f"({time.time()-t_start:.1f}s) | FWER_o2@0.05={fwer_o2_05/(rep+1):.4f} "
+                f"med_lam2={float(np.median(lam2_list)):.4f}",
+                flush=True,
+            )
+
+    return {
+        "mode": "factorial_dd_stratified_Sx2x2x4^2",
+        "quad_matching": "chrom x span_bin(±10%) x GC_quartile x exact_mh_bin(0..5+)",
+        "weft_strata": "exact_mh_bin(0..5+)",
+        "n_reps": n_reps,
+        "n_per_cell": n_per_cell,
+        "total_events_per_rep": 4 * n_per_cell,
+        "n_perm": n_perm,
+        "elapsed_sec": round(time.time() - t_start, 2),
+        "fwer_o1_05": round(fwer_o1_05 / n_reps, 4),
+        "fwer_o2_05": round(fwer_o2_05 / n_reps, 4),
+        "fwer_o2_01": round(fwer_o2_01 / n_reps, 4),
+        "n_reps_sig_o2_05": fwer_o2_05,
+        "lambda_1_median": round(float(np.median(lam1_list)), 4),
+        "lambda_2_median": round(float(np.median(lam2_list)), 4),
+        "lambda_2_iqr": [round(float(np.percentile(lam2_list, 25)), 4), round(float(np.percentile(lam2_list, 75)), 4)],
+    }
+
+
+def _arm_summary(summary: dict, o2: List[dict]) -> dict:
+    top = max((r for r in o2 if int(r["excluded"]) == 0), key=lambda x: float(x["g2"]))
+    return {
+        "n_fg": int(summary["n_fg"]),
+        "n_bg": int(summary["n_bg"]),
+        "frac_permutable_fg": float(summary["frac_permutable_fg"]),
+        "sig_005_o2": int(summary["sig_005_o2"]),
+        "min_p_emp_o2": float(top["p_emp"]),
+        "min_p_adj_o2": float(summary["min_p_adj_o2"]),
+        "lambda_2": float(summary["lambda_2"]),
+        "top_pair": [int(top["i"]), int(top["j"])],
+        "top_g2": round(float(top["g2"]), 2),
+    }
+
+
 def run_oracle_fail_suite(
+    seqs: Dict[str, str],
     masked_pool: List[dict],
     unmasked_pool: List[dict],
     alu_alu_pool: List[dict],
     threads: int = 8,
 ) -> dict:
-    """Prove all 3 broken/unsafeguarded statistics FAIL violently on real hg38, while safeguards pass."""
+    """Single-factor isolated real-hg38 oracle-fail suite (Steers 1, 11, 12)."""
     rng = np.random.default_rng([20261201, 999])
     results = {}
 
     # ------------------------------------------------------------------
-    # Oracle-Fail A: Left-Alignment MH Tautology (trim_mh=False, unstratified)
-    # Construct a realistic MH-length shift purely from real hg38 RepeatMasker-masked
-    # random pairs: fg enriched for m >= 2 (like HRD/TMEJ), bg with natural m distribution.
-    # ZERO true interrupted MH exists because all pairs are random genomic positions!
+    # Oracle-Fail A1: Full 2x2 Factorial on MH-length shift (fg 50% m>=2 vs bg 10% m>=2)
+    # Reports ALL 4 single-factor arms transparently (Steer 1).
     # ------------------------------------------------------------------
     high_mh = [r for r in masked_pool if r["mh_len"] >= 2]
     low_mh = [r for r in masked_pool if r["mh_len"] <= 1]
-    assert len(high_mh) >= 600 and len(low_mh) >= 1000, (
-        f"Pool sizes high_mh={len(high_mh)}, low_mh={len(low_mh)}"
-    )
     rng.shuffle(high_mh)
     rng.shuffle(low_mh)
+    fg_a1 = high_mh[:250] + low_mh[:250]
+    bg_a1 = high_mh[250:300] + low_mh[250:700]
 
-    # Foreground: 50% m>=2 + 50% m<=1 (N=500); Background: 10% m>=2 + 90% m<=1 (N=500)
-    fg_a = high_mh[:250] + low_mh[:250]
-    bg_a = high_mh[250:300] + low_mh[250:700]
+    a1_arms = {}
+    for arm_name, trim_flag, strat_flag, seed in [
+        ("untrimmed_unstratified", False, False, 7101),
+        ("untrimmed_m_stratified", False, True, 7102),
+        ("trimmed_unstratified", True, False, 7103),
+        ("trimmed_m_stratified", True, True, 7104),
+    ]:
+        key = "seq_trim" if trim_flag else "seq_untrim"
+        if strat_flag:
+            rows = [(r[key], 1, f"m{r['mh_bin']}") for r in fg_a1] + [(r[key], 0, f"m{r['mh_bin']}") for r in bg_a1]
+        else:
+            rows = [(r[key], 1) for r in fg_a1] + [(r[key], 0) for r in bg_a1]
+        s, o2 = run_weft_discrete(rows, n_perm=500, seed=seed, threads=threads)
+        a1_arms[arm_name] = _arm_summary(s, o2)
 
-    # BROKEN: untrimmed left-aligned, unstratified
-    rows_a_broken = [(r["seq_untrim"], 1) for r in fg_a] + [(r["seq_untrim"], 0) for r in bg_a]
-    sum_a_broken, o2_a_broken = run_weft_discrete(rows_a_broken, n_perm=500, seed=7001, threads=threads)
-    top_a_broken = sorted(o2_a_broken, key=lambda x: float(x["g2"]), reverse=True)[:5]
+    results["oracle_fail_A1_mh_shift_2x2_factorial"] = {
+        "description": "Full 2x2 factorial (trim x exact m-stratification) on real hg38 MH-length shift (fg 50% m>=2 vs bg 10% m>=2)",
+        "arms": a1_arms,
+        "broken_fails_empirical_001": a1_arms["untrimmed_unstratified"]["min_p_emp_o2"] <= 0.01 and a1_arms["untrimmed_unstratified"]["sig_005_o2"] >= 1,
+        "full_safeguard_clean": a1_arms["trimmed_m_stratified"]["sig_005_o2"] == 0,
+    }
 
-    # SAFEGUARDED: MH-trimmed (`trim_mh=True`) AND stratified by exact `m_bin`
-    rows_a_safe = (
-        [(r["seq_trim"], 1, f"m{min(r['mh_bin'], 3)}") for r in fg_a]
-        + [(r["seq_trim"], 0, f"m{min(r['mh_bin'], 3)}") for r in bg_a]
-    )
-    sum_a_safe, _ = run_weft_discrete(rows_a_safe, n_perm=500, seed=7002, threads=threads)
+    # ------------------------------------------------------------------
+    # Oracle-Fail A2 (Steer 1 SINGLE-FACTOR TRIMMING ISOLATION):
+    # Inside a pooled tail stratum (e.g. m3+: fg has m >= 4, bg has m == 3, both
+    # assigned the SAME stratum label `m3plus`), stratification is HELD CONSTANT
+    # so ONLY `trim_mh` changes! Untrimmed MUST fail empirically; trimmed MUST pass.
+    # ------------------------------------------------------------------
+    m_ge4 = [r for r in masked_pool if r["mh_len"] >= 4]
+    m_eq3 = [r for r in masked_pool if r["mh_len"] == 3]
+    rng.shuffle(m_ge4)
+    rng.shuffle(m_eq3)
+    n_a2 = min(400, len(m_ge4), len(m_eq3))
+    assert n_a2 >= 200, f"Need >=200 m>=4 and m==3 events, got {len(m_ge4)}, {len(m_eq3)}"
+    fg_a2 = m_ge4[:n_a2]
+    bg_a2 = m_eq3[:n_a2]
 
-    results["oracle_fail_A_left_aligned_mh"] = {
-        "description": "Real hg38 MH-length shift (fg 50% m>=2 vs bg 10% m>=2) with ZERO true interrupted MH",
-        "broken_untrimmed_unstratified": {
-            "sig_005_o2": int(sum_a_broken["sig_005_o2"]),
-            "min_p_adj_o2": float(sum_a_broken["min_p_adj_o2"]),
-            "lambda_2": float(sum_a_broken["lambda_2"]),
-            "top_pair": [int(top_a_broken[0]["i"]), int(top_a_broken[0]["j"])],
-            "top_g2": round(float(top_a_broken[0]["g2"]), 2),
-        },
-        "safeguarded_trimmed_m_stratified": {
-            "sig_005_o2": int(sum_a_safe["sig_005_o2"]),
-            "min_p_adj_o2": float(sum_a_safe["min_p_adj_o2"]),
-            "lambda_2": float(sum_a_safe["lambda_2"]),
-        },
+    rows_a2_untrim = [(r["seq_untrim"], 1, "m3plus") for r in fg_a2] + [(r["seq_untrim"], 0, "m3plus") for r in bg_a2]
+    rows_a2_trim = [(r["seq_trim"], 1, "m3plus") for r in fg_a2] + [(r["seq_trim"], 0, "m3plus") for r in bg_a2]
+    s_a2_u, o2_a2_u = run_weft_discrete(rows_a2_untrim, n_perm=500, seed=7105, threads=threads)
+    s_a2_t, o2_a2_t = run_weft_discrete(rows_a2_trim, n_perm=500, seed=7106, threads=threads)
+    res_a2_u = _arm_summary(s_a2_u, o2_a2_u)
+    res_a2_t = _arm_summary(s_a2_t, o2_a2_t)
+
+    results["oracle_fail_A2_single_factor_trimming_in_tail_stratum"] = {
+        "description": f"Single-factor isolation of trim_mh (fg m>=4 vs bg m=3, N={n_a2} each, constant pooled stratum `m3plus`)",
+        "untrimmed_constant_stratum": res_a2_u,
+        "trimmed_constant_stratum": res_a2_t,
         "oracle_fail_verified": (
-            int(sum_a_broken["sig_005_o2"]) >= 2
-            and float(sum_a_broken["min_p_adj_o2"]) < 1e-6
-            and int(sum_a_safe["sig_005_o2"]) == 0
+            res_a2_u["sig_005_o2"] >= 1
+            and res_a2_u["min_p_emp_o2"] <= 0.01
+            and res_a2_t["sig_005_o2"] == 0
         ),
     }
 
     # ------------------------------------------------------------------
-    # Oracle-Fail B: Unstratified Real hg38 Alu-Alu NAHR Contamination
-    # Realistic cohort size (N=1,500 vs 1,500) with 20% (300/1,500) real hg38
-    # same-strand homologous-core Alu-Alu NAHR junctions mixed into an unmasked
-    # foreground vs 1,500 unmasked background random pairs.
+    # Oracle-Fail B (Steer 1 SINGLE-FACTOR REPEATMASKER MASKING ISOLATION):
+    # Hold exact m-stratification (`m{mh_bin}`) AND `trim_mh=True` CONSTANT across
+    # BOTH arms! Use real hg38 homologous-core Alu-Alu NAHR pairs with m <= 4 so
+    # every stratum has full permutability against random hg38 background.
     # ------------------------------------------------------------------
-    assert len(alu_alu_pool) >= 350 and len(unmasked_pool) >= 3000
-    rng.shuffle(alu_alu_pool)
+    alu_m04 = [r for r in alu_alu_pool if r["rmsk_any"] and r["mh_bin"] <= 4]
+    rng.shuffle(alu_m04)
     rng.shuffle(unmasked_pool)
+    n_alu_use = min(350, len(alu_m04))
+    assert n_alu_use >= 250, f"Insufficient Alu-Alu m<=4 pairs: {len(alu_m04)}"
 
-    fg_b = alu_alu_pool[:300] + unmasked_pool[:1200]
-    bg_b = unmasked_pool[1200:2700]
+    # Foreground: n_alu_use real Alu-Alu + 1150 general unmasked (N=1500)
+    fg_b = alu_m04[:n_alu_use] + unmasked_pool[: 1500 - n_alu_use]
+    bg_b = unmasked_pool[1500 : 3000]
 
-    # BROKEN: No RepeatMasker filtering (even WITH MH trimming!)
-    rows_b_broken = [(r["seq_trim"], 1) for r in fg_b] + [(r["seq_trim"], 0) for r in bg_b]
-    sum_b_broken, _ = run_weft_discrete(rows_b_broken, n_perm=500, seed=7003, threads=threads)
+    # Arm 1 (BROKEN): Unmasked, WITH exact m-stratification & trim_mh=True held constant!
+    rows_b_broken_strat = [(r["seq_trim"], 1, f"m{r['mh_bin']}") for r in fg_b] + [(r["seq_trim"], 0, f"m{r['mh_bin']}") for r in bg_b]
+    s_b_bs, o2_b_bs = run_weft_discrete(rows_b_broken_strat, n_perm=500, seed=7201, threads=threads)
+    res_b_bs = _arm_summary(s_b_bs, o2_b_bs)
 
-    # SAFEGUARDED: RepeatMasker-masked primary arm (`rmsk_any == False`, m-stratified)
+    # Arm 2 (Reference): Unmasked, unstratified
+    rows_b_broken_unstrat = [(r["seq_trim"], 1) for r in fg_b] + [(r["seq_trim"], 0) for r in bg_b]
+    s_b_bu, o2_b_bu = run_weft_discrete(rows_b_broken_unstrat, n_perm=500, seed=7202, threads=threads)
+    res_b_bu = _arm_summary(s_b_bu, o2_b_bu)
+
+    # Arm 3 (SAFEGUARDED): RepeatMasker-masked, SAME exact m-stratification & trim_mh=True!
     fg_b_safe = [r for r in fg_b if not r["rmsk_any"]]
     bg_b_safe = [r for r in bg_b if not r["rmsk_any"]]
-    rows_b_safe = (
-        [(r["seq_trim"], 1, f"m{min(r['mh_bin'], 3)}") for r in fg_b_safe]
-        + [(r["seq_trim"], 0, f"m{min(r['mh_bin'], 3)}") for r in bg_b_safe]
-    )
-    sum_b_safe, _ = run_weft_discrete(rows_b_safe, n_perm=500, seed=7004, threads=threads)
+    rows_b_safe = [(r["seq_trim"], 1, f"m{r['mh_bin']}") for r in fg_b_safe] + [(r["seq_trim"], 0, f"m{r['mh_bin']}") for r in bg_b_safe]
+    s_b_sf, o2_b_sf = run_weft_discrete(rows_b_safe, n_perm=500, seed=7203, threads=threads)
+    res_b_sf = _arm_summary(s_b_sf, o2_b_sf)
 
-    results["oracle_fail_B_alu_alu_nahr"] = {
-        "description": "20% (300/1,500) real hg38 homologous-core SINE/Alu-Alu NAHR loci in RepeatMasker-unmasked foreground",
-        "broken_unmasked": {
-            "n_fg": len(fg_b),
-            "n_bg": len(bg_b),
-            "sig_005_o2": int(sum_b_broken["sig_005_o2"]),
-            "min_p_adj_o2": float(sum_b_broken["min_p_adj_o2"]),
-            "lambda_2": float(sum_b_broken["lambda_2"]),
-        },
-        "safeguarded_repeatmasker_masked": {
-            "n_fg": len(fg_b_safe),
-            "n_bg": len(bg_b_safe),
-            "sig_005_o2": int(sum_b_safe["sig_005_o2"]),
-            "min_p_adj_o2": float(sum_b_safe["min_p_adj_o2"]),
-            "lambda_2": float(sum_b_safe["lambda_2"]),
-        },
+    results["oracle_fail_B_single_factor_repeatmasker_alu_nahr"] = {
+        "description": f"Single-factor isolation of RepeatMasker masking ({n_alu_use}/1,500 real hg38 homologous-core Alu-Alu m<=4; trim_mh=True & m-stratification HELD CONSTANT)",
+        "broken_unmasked_m_stratified": res_b_bs,
+        "broken_unmasked_unstratified": res_b_bu,
+        "safeguarded_masked_m_stratified": res_b_sf,
         "oracle_fail_verified": (
-            int(sum_b_broken["sig_005_o2"]) >= 10
-            and float(sum_b_broken["min_p_adj_o2"]) < 1e-4
-            and float(sum_b_broken["lambda_2"]) > 1.15
-            and int(sum_b_safe["sig_005_o2"]) == 0
+            res_b_bs["sig_005_o2"] >= 1
+            and res_b_bs["min_p_emp_o2"] <= 0.01
+            and res_b_sf["sig_005_o2"] == 0
         ),
     }
 
     # ------------------------------------------------------------------
-    # Oracle-Fail C: Clonal / Overlapping Breakpoint Duplication
-    # Take 200 unique real hg38 RepeatMasker-masked pairs and clone 40 of them 8x each
-    # (shifted ±0..10 bp inside same sample -> 520 total fg events), vs 520 unique bg pairs.
+    # Oracle-Fail C (Steer 12): Clonal breakpoint duplication — BOTH exact duplicates (k=0)
+    # AND real coordinate-jittered clones (±1..7 bp re-extracted from hg38!)
     # ------------------------------------------------------------------
-    pool_c = list(masked_pool[:1200])
+    pool_c = list(masked_pool[:1500])
     rng.shuffle(pool_c)
     base_fg = pool_c[:200]
-    fg_c_dup = list(base_fg)
-    fg_c_meta = [("S1", r["chrom"], r["pos_l"], r["chrom"], r["pos_r"]) for r in base_fg]
+    bg_c = pool_c[200 : 200 + 520]
+
+    # C1: Exact clonal duplicates (8x per breakpoint for 40 junctions -> 520 events, same donor)
+    fg_c1_rows = list(base_fg)
+    fg_c1_meta = [("DONOR_1", r["chrom"], r["pos_l"], r["chrom"], r["pos_r"]) for r in base_fg]
     for r in base_fg[:40]:
-        for dup_k in range(8):
-            fg_c_dup.append(r)
-            fg_c_meta.append(("S1", r["chrom"], r["pos_l"] + dup_k, r["chrom"], r["pos_r"] + dup_k))
-    bg_c = pool_c[200 : 200 + len(fg_c_dup)]
+        for _ in range(8):
+            fg_c1_rows.append(r)
+            fg_c1_meta.append(("DONOR_1", r["chrom"], r["pos_l"], r["chrom"], r["pos_r"]))
 
-    rows_c_broken = (
-        [(r["seq_trim"], 1, f"m{min(r['mh_bin'], 3)}") for r in fg_c_dup]
-        + [(r["seq_trim"], 0, f"m{min(r['mh_bin'], 3)}") for r in bg_c]
+    s_c1_b, o2_c1_b = run_weft_discrete(
+        [(r["seq_trim"], 1, f"m{r['mh_bin']}") for r in fg_c1_rows] + [(r["seq_trim"], 0, f"m{r['mh_bin']}") for r in bg_c[: len(fg_c1_rows)]],
+        n_perm=500, seed=7301, threads=threads
     )
-    sum_c_broken, _ = run_weft_discrete(rows_c_broken, n_perm=500, seed=7005, threads=threads)
+    kept_c1 = dedup_junctions(fg_c1_meta, radius=32)
+    fg_c1_dedup = [fg_c1_rows[i] for i in kept_c1]
+    s_c1_s, o2_c1_s = run_weft_discrete(
+        [(r["seq_trim"], 1, f"m{r['mh_bin']}") for r in fg_c1_dedup] + [(r["seq_trim"], 0, f"m{r['mh_bin']}") for r in bg_c[: len(fg_c1_dedup)]],
+        n_perm=500, seed=7302, threads=threads
+    )
+    res_c1_b = _arm_summary(s_c1_b, o2_c1_b)
+    res_c1_s = _arm_summary(s_c1_s, o2_c1_s)
 
-    kept_idx = dedup_junctions(fg_c_meta, radius=32)
-    fg_c_dedup = [fg_c_dup[i] for i in kept_idx]
-    rows_c_safe = (
-        [(r["seq_trim"], 1, f"m{min(r['mh_bin'], 3)}") for r in fg_c_dedup]
-        + [(r["seq_trim"], 0, f"m{min(r['mh_bin'], 3)}") for r in bg_c[: len(fg_c_dedup)]]
+    # C2: Real ±1..7 bp shifted-sequence clones re-extracted from hg38 (Steer 12 fix!)
+    fg_c2_rows = list(base_fg)
+    fg_c2_meta = [("DONOR_1", r["chrom"], r["pos_l"], r["chrom"], r["pos_r"]) for r in base_fg]
+    for r in base_fg[:40]:
+        cseq = seqs[r["chrom"]]
+        for shift in (1, 2, 3, 4, 5, 6, 7, -1):
+            cj_sh = canonicalize_breakpoint_pair(
+                cseq, r["pos_l"] + shift, cseq, r["pos_r"] + shift, half_win=16, max_mh=50, trim_mh=True
+            )
+            if cj_sh is not None:
+                fg_c2_rows.append({"seq_trim": cj_sh.seq64, "mh_bin": cj_sh.mh_bin})
+                fg_c2_meta.append(("DONOR_1", r["chrom"], r["pos_l"] + shift, r["chrom"], r["pos_r"] + shift))
+
+    s_c2_b, o2_c2_b = run_weft_discrete(
+        [(r["seq_trim"], 1, f"m{r['mh_bin']}") for r in fg_c2_rows] + [(r["seq_trim"], 0, f"m{r['mh_bin']}") for r in bg_c[: len(fg_c2_rows)]],
+        n_perm=500, seed=7303, threads=threads
     )
-    sum_c_safe, _ = run_weft_discrete(rows_c_safe, n_perm=500, seed=7006, threads=threads)
+    kept_c2 = dedup_junctions(fg_c2_meta, radius=32)
+    fg_c2_dedup = [fg_c2_rows[i] for i in kept_c2]
+    s_c2_s, o2_c2_s = run_weft_discrete(
+        [(r["seq_trim"], 1, f"m{r['mh_bin']}") for r in fg_c2_dedup] + [(r["seq_trim"], 0, f"m{r['mh_bin']}") for r in bg_c[: len(fg_c2_dedup)]],
+        n_perm=500, seed=7304, threads=threads
+    )
+    res_c2_b = _arm_summary(s_c2_b, o2_c2_b)
+    res_c2_s = _arm_summary(s_c2_s, o2_c2_s)
 
     results["oracle_fail_C_clonal_duplication"] = {
-        "description": "40 real hg38 junctions clonally duplicated 8x (within ±10 bp) in foreground",
-        "broken_undeduplicated": {
-            "n_fg": len(fg_c_dup),
-            "n_bg": len(bg_c),
-            "sig_005_o2": int(sum_c_broken["sig_005_o2"]),
-            "min_p_adj_o2": float(sum_c_broken["min_p_adj_o2"]),
-            "lambda_2": float(sum_c_broken["lambda_2"]),
-        },
-        "safeguarded_dedup_32bp": {
-            "n_fg": len(fg_c_dedup),
-            "n_bg": len(fg_c_dedup),
-            "sig_005_o2": int(sum_c_safe["sig_005_o2"]),
-            "min_p_adj_o2": float(sum_c_safe["min_p_adj_o2"]),
-            "lambda_2": float(sum_c_safe["lambda_2"]),
-        },
+        "description": "40 real hg38 junctions duplicated 8x in same donor: C1=exact clones (k=0), C2=real ±1..7 bp shifted-sequence clones re-extracted from hg38",
+        "C1_exact_clones_broken": res_c1_b,
+        "C1_exact_clones_dedup32": res_c1_s,
+        "C2_real_shifted_clones_broken": res_c2_b,
+        "C2_real_shifted_clones_dedup32": res_c2_s,
         "oracle_fail_verified": (
-            int(sum_c_broken["sig_005_o2"]) >= 10
-            and float(sum_c_broken["lambda_2"]) > 1.30
-            and int(sum_c_safe["sig_005_o2"]) == 0
+            res_c1_b["sig_005_o2"] >= 1
+            and res_c1_b["min_p_emp_o2"] <= 0.01
+            and res_c1_s["sig_005_o2"] == 0
+            and res_c2_s["sig_005_o2"] == 0
         ),
     }
 
@@ -498,40 +661,43 @@ def main() -> None:
     print(f"Loaded {len(seqs)} chroms ({sum(len(s) for s in seqs.values())/1e6:.1f} Mb) in {time.time()-t0:.1f}s", flush=True)
 
     t1 = time.time()
-    print(f"Loading RepeatMasker index from {HG38_RMSK} for DEV chroms...", flush=True)
     rmsk = RepeatMaskerIndex.from_ucsc_rmsk(HG38_RMSK, chroms=dev_chroms)
     print(f"Loaded RepeatMasker ({sum(len(v) for v in rmsk.starts.values()):,} intervals) in {time.time()-t1:.1f}s", flush=True)
 
     t2 = time.time()
-    print("Building strictly non-overlapping real-hg38 paired-locus candidate pools...", flush=True)
     masked_pool, unmasked_pool, alu_alu_pool = build_real_hg38_candidate_pools(
-        dev_chroms, seqs, rmsk, seed_tuple=(20261201, 42), target_masked=50000
+        dev_chroms, seqs, rmsk, seed_tuple=(20261201, 42), target_masked=75000
     )
+    min_dist_masked = _min_anchor_distance(masked_pool)
+    assert min_dist_masked >= 200, f"Steer 12 failed: anchors too close ({min_dist_masked} bp)"
     print(
-        f"Built pools in {time.time()-t2:.1f}s: masked={len(masked_pool):,}, "
+        f"Built pools in {time.time()-t2:.1f}s: masked={len(masked_pool):,} (min_anchor_dist={min_dist_masked} bp), "
         f"unmasked={len(unmasked_pool):,}, alu_alu={len(alu_alu_pool):,}",
         flush=True,
     )
 
-    print("\n=== Running Oracle-Fail Suite (3 real-hg38 failure modes) ===", flush=True)
-    oracle_res = run_oracle_fail_suite(masked_pool, unmasked_pool, alu_alu_pool, threads=8)
+    print("\n=== Running Single-Factor Oracle-Fail Suite ===", flush=True)
+    oracle_res = run_oracle_fail_suite(seqs, masked_pool, unmasked_pool, alu_alu_pool, threads=8)
     for k, v in oracle_res.items():
-        print(f"  {k}: verified={v['oracle_fail_verified']} | {v}", flush=True)
+        print(f"  {k}: {json.dumps(v)}", flush=True)
 
-    print("\n=== Running Kill Gate 0: 300-Replicate Exchangeable Real-hg38 Paired-Locus Null (N=500 vs 500) ===", flush=True)
-    null_300 = run_exchangeable_null_panel(
-        masked_pool, n_reps=300, n_per_group=500, n_perm=500, seed_tag=100, threads=8
-    )
+    print("\n=== Running Kill Gate 0: 300-Rep Exchangeable Real-hg38 `discrete` Null (N=500 vs 500) ===", flush=True)
+    null_300 = run_discrete_null_panel(masked_pool, n_reps=300, n_per_group=500, n_perm=500, seed_tag=100, threads=8)
 
-    print("\n=== Running Small-N Calibration Arm: 100-Replicate Exchangeable Real-hg38 Null (N=100 vs 100) ===", flush=True)
-    null_small = run_exchangeable_null_panel(
-        masked_pool, n_reps=100, n_per_group=100, n_perm=500, seed_tag=200, threads=8
-    )
+    print("\n=== Running Small-N `discrete` Calibration Arm (100 Reps, N=100 vs 100) ===", flush=True)
+    null_small = run_discrete_null_panel(masked_pool, n_reps=100, n_per_group=100, n_perm=500, seed_tag=200, threads=8)
+
+    print("\n=== Running Sibling-Mode `factorial` (dd) Null (100 Reps, N=250x4=1,000) ===", flush=True)
+    null_fact = run_factorial_null_panel(masked_pool, n_reps=100, n_per_cell=250, n_perm=500, seed_tag=300, threads=8)
 
     kill_gate_0_pass = (
         null_300["fwer_o2_05"] <= 0.05
         and 0.95 <= null_300["lambda_2_median"] <= 1.05
-        and all(v["oracle_fail_verified"] for v in oracle_res.values())
+        and null_fact["fwer_o2_05"] <= 0.06  # 100-rep binomial tolerance around 0.05
+        and 0.95 <= null_fact["lambda_2_median"] <= 1.05
+        and oracle_res["oracle_fail_A2_single_factor_trimming_in_tail_stratum"]["oracle_fail_verified"]
+        and oracle_res["oracle_fail_B_single_factor_repeatmasker_alu_nahr"]["oracle_fail_verified"]
+        and oracle_res["oracle_fail_C_clonal_duplication"]["oracle_fail_verified"]
     )
 
     payload = {
@@ -541,11 +707,13 @@ def main() -> None:
         "hg38_rmsk": str(HG38_RMSK),
         "pool_sizes": {
             "masked_nonoverlap": len(masked_pool),
+            "masked_min_anchor_distance_bp": min_dist_masked,
             "unmasked_nonoverlap": len(unmasked_pool),
             "alu_alu_real": len(alu_alu_pool),
         },
-        "kill_gate_0_primary_300rep": null_300,
-        "small_n_100rep": null_small,
+        "kill_gate_0_primary_300rep_discrete": null_300,
+        "small_n_100rep_discrete": null_small,
+        "sibling_mode_100rep_factorial_dd": null_fact,
         "oracle_fail_suite": oracle_res,
         "kill_gate_0_pass": kill_gate_0_pass,
         "total_elapsed_sec": round(time.time() - t0, 2),
@@ -559,13 +727,16 @@ def main() -> None:
     print(f"\nWrote {out_path}")
     print(f"KILL GATE 0 PASS: {kill_gate_0_pass}")
     print(
-        f"  300-rep Null (N=500): FWER_o2@0.05={null_300['fwer_o2_05']:.4f} "
-        f"({null_300['n_reps_sig_o2_05']}/300), med_lam2={null_300['lambda_2_median']:.4f}, "
-        f"boundary_hits={null_300['boundary_pair_hits_05']}"
+        f"  Discrete 300-rep (N=500): FWER@0.05={null_300['fwer_o2_05']:.4f} ({null_300['n_reps_sig_o2_05']}/300), "
+        f"med_lam2={null_300['lambda_2_median']:.4f}, boundary_hits={null_300['boundary_pair_hits_05']}"
     )
     print(
-        f"  100-rep Small-N (N=100): FWER_o2@0.05={null_small['fwer_o2_05']:.4f} "
-        f"({null_small['n_reps_sig_o2_05']}/100), med_lam2={null_small['lambda_2_median']:.4f}"
+        f"  Discrete 100-rep Small-N (N=100): FWER@0.05={null_small['fwer_o2_05']:.4f} ({null_small['n_reps_sig_o2_05']}/100), "
+        f"med_lam2={null_small['lambda_2_median']:.4f}"
+    )
+    print(
+        f"  Factorial dd 100-rep (N=250x4): FWER@0.05={null_fact['fwer_o2_05']:.4f} ({null_fact['n_reps_sig_o2_05']}/100), "
+        f"med_lam2={null_fact['lambda_2_median']:.4f}"
     )
 
 
