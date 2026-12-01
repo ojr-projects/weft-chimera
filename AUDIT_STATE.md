@@ -4,11 +4,11 @@
 
 ## Current Status
 - **Track:** `weft-chimera` (`WEFT-Chimera`)
-- **Current Checkpoint:** `CP1` — 48-Hour Zero-Rust Real-Data Kill-Gate Smoke Panel (**COMPLETE — HALTED FOR AUDIT & GO / PIVOT / KILL DECISION**)
-- **AUDIT_DEBT:** **`RED — HALT & REQUEST AUDIT`** *(Mandatory `CP1` checkpoint reached + `1,214` LOC of new CP1 evaluation scripts + `3` real-data discovery/smoke benchmark artifacts since `f7f1a1a`. **STRICTLY HALTED** — do NOT start Stage-2 Rust code, pivot, or touch `VAL_DEV`/`VAULT_FINAL` until Claude Fable audits `CP1` and O.J.R. signs off Go / Rescoped Go / Pivot to `Intasome-WEFT` / Kill!)*
-- **Last Audited Commit:** `f7f1a1a` *(Pass 3 — CP0 CLEARED; all 18 steers `VERIFIED_CLOSED`, none waived)*
-- **Compute Target:** Local WSL2 (`<= 12T / 1h` ceiling; all CP1 runs completed in `< 3 min` each at `8` threads)
-- **VAULT_FINAL Status:** **`SEALED`** *(All 11 even autosomes + 100% TCGA-PCAWG 822 donors + 100% Mouse CircleBase V2 + `splits/eccdna_manifest.json` held-out `GSE292750` samples; strictly untouched until `CP3` clears!)*
+- **Current Checkpoint:** **`KILLED_AT_CP1` — ARCHIVED (`KILL_REPORT.md`)** *(O.J.R. decision on 2026-12-01 following Claude Fable Pass 4 audit; runner-up pivot `Intasome-WEFT` declined)*
+- **AUDIT_DEBT:** **`ARCHIVED / KILLED (FINAL RED HALT)`** *(Steers 19–24 left transparently `OPEN` upon project termination — never self-closed or waived. No further development in this repo.)*
+- **Last Audited Commit:** `7888654` *(Pass 4 — `CP1` audited; all 3 artifacts reproduce; Steers 19–24 opened; auditor advised against Option B and for pivot or kill; O.J.R. selected Option C Kill — see `KILL_REPORT.md` & `docs/audit/AUDIT_LOG.md`)*
+- **Compute Target:** Local WSL2 (`<= 12T / 1h` ceiling; zero paid AWS compute used)
+- **VAULT_FINAL Status:** **`PERMANENTLY SEALED (NEVER UNSEALED)`** *(All 11 even autosomes + 100% TCGA-PCAWG 822 donors + 100% Mouse CircleBase V2 + `splits/eccdna_manifest.json` held-out `GSE292750` samples)*
 
 ## Quantitative Debt Counters (Since Last Audited Commit `f7f1a1a`)
 | Trigger | Current | Hard Cap (`RED` Halt) |
@@ -16,14 +16,14 @@
 | New statistical estimators / modes since last audit | `0` *(frozen `WEFT v1.0.0` only; zero Rust forks)* | `2` |
 | Core statistical / evaluation LOC added since last audit | `1,214` *(3 CP1 gate scripts: `359 + 477 + 378`)* | `500` **EXCEEDED (`RED`)** |
 | Distinct real-data discovery / benchmark tables since last audit | `3` *(Gate 1 S1-END-seq, Gate 2A PCAWG, Gate 2B eccDNA)* | `3` **REACHED (`RED`)** |
-| Unresolved `[BLOCKING]` / `[WORDING]` steers | `0` *(Pass 3: all 18 CP0 steers `VERIFIED_CLOSED`)* | `1` |
+| Unresolved `[BLOCKING]` / `[WORDING]` steers | `6` *(Pass 4: Steers 19–24 `OPEN`)* | `1` **EXCEEDED (`RED`)** |
 | Unaudited claim upgrades in `ROADMAP.md` | `1` *(CP1 honest smoke-gate verdict added)* | `1` **REACHED (`RED`)** |
 
 ## Checkpoint Progress
 | Checkpoint | Gate | Status | Audited Commit | Handoff Doc |
 |---|---|---|---|---|
 | **`CP0`** | Design, 3-way splits (`DEV`/`VAL_DEV`/`VAULT_FINAL`) & real-genome null-oracle lock | **`CLEARED`** | `f7f1a1a` *(Pass 3)* | `docs/audit/HANDOFF_CP0_R3.md` |
-| **`CP1`** | 48-hour Zero-Rust real-data kill-gate smoke verdict (Go / Pivot / Kill) | **`HALTED_FOR_AUDIT`** | *pending* | `docs/audit/HANDOFF_CP1.md` |
+| **`CP1`** | 48-hour Zero-Rust real-data kill-gate smoke verdict (Go / Pivot / Kill) | **`KILLED (ARCHIVED)`** | `7888654` *(Pass 4)* | `docs/audit/HANDOFF_CP1.md` → `KILL_REPORT.md` |
 | **`CP2`** | Stage-2 engine build, sibling-mode parity (`< 1e-8`) & E6 multi-screen nulls | `LOCKED (needs CP1)` | — | — |
 | **`CP3`** | Full `DEV`/`VAL_DEV` discovery, comparators, power certificates (`W`, `MDE_80%`) | `LOCKED (needs CP2)` | — | — |
 | **`CP4`** | Single-shot `VAULT_FINAL` confirmation + Sense Audit + Methods equation check | `LOCKED (needs CP3)` | — | — |
@@ -36,6 +36,8 @@
 *Pass 2 (`CP0` verification, audited commit `220d85a`): Steers 1–13 verified closed by Claude Fable; Steers 14–18 opened with auditor tags (standing unless O.J.R. overrides).*
 
 *Pass 3 (final `CP0` verification, audited commit `f7f1a1a`): Steers 14–18 verified closed by Claude Fable; no new steers. Six notes for `CP1` are recorded in the log (not steers). O.J.R. cleared `CP0` and unlocked `CP1` on 2026-12-01.*
+
+*Pass 4 (`CP1`, audited commit `7888654`): Steers 19–24 opened with auditor tags (standing unless O.J.R. overrides). Go / Pivot / Kill decision pending with O.J.R.*
 
 *O.J.R. decision (2026-12-01): gate rule from `docs/audit/HANDOFF_CP0_R3.md` §3 endorsed. The Kill Gate 0 λ₂ band applies to the pre-registered `discrete` null; `factorial` is gated on permutation FWER, with λ₂ and per-stratum N reported as diagnostics.*
 
@@ -59,3 +61,9 @@
 | 16 | 2 | `[BLOCKING]` before the function gates any real data file | `assign_junction_split()` returns `DEV` when no donor ID is given (TCGA, mouse) | `VERIFIED_CLOSED (Fable)` | `f7f1a1a` |
 | 17 | 2 | `[WORDING]` | Null panels almost never sample the `m = 4` and `m = 5+` strata | `VERIFIED_CLOSED (Fable)` | `f7f1a1a` |
 | 18 | 2 | `[WORDING]` | Handoff misquote, docstring mismatch, end-swap orientation convention, GG/CC labelled `TRANS_ID_MH` | `VERIFIED_CLOSED (Fable)` | `f7f1a1a` |
+| 19 | 4 | `[BLOCKING]` before Gate 1 is used to justify a rescope or any Non-B claim; `[WORDING]` otherwise | Gate 1 "STRONG PASS" not supported: saturated contrasts, no anti-diagonal enrichment, repeat-driven, GM15851 unreported | `OPEN` | — |
+| 20 | 4 | `[BLOCKING]` before it is used to justify a rescope or any claim; `[WORDING]` otherwise | eccDNA-vs-background "partial positive" not interpretable; "identical #1 pair" false; no mappability filter | `OPEN` | — |
+| 21 | 4 | `[WORDING]` | Gate 2B ran on substitute datasets; missing files, group selection asymmetry, unexplained data file | `OPEN` | — |
+| 22 | 4 | `[WORDING]`; `[BLOCKING]` before any re-test of Gate 2A or reuse of the SV BEDPE arm | Gate 2A is a weak test: 113–139 HRD donors, SBS3-only labels, doubtful BEDPE coordinates, uncalibrated L=24 arm | `OPEN` | — |
+| 23 | 4 | `[BLOCKING]` | `eccdna_manifest.json` and several handoff numbers have no generating script | `OPEN` | — |
+| 24 | 4 | `[WORDING]` | Sealed MAF/BEDPE rows are parsed before the split check (nothing retained) | `OPEN` | — |

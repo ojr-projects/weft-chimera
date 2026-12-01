@@ -307,3 +307,111 @@ These do not contradict any `CP0` claim. They are things the `CP1` audit will lo
 **Auditor inspection runs:** two scripts in the session scratchpad (`audit_p3_fast.py`, `audit_p3_slow.py`). They import the builder's modules unchanged, call the frozen `weft` binary, and write nothing in the repo. While appending this section, a first attempt through a shell here-document was mangled by quoting and wrote a truncated copy of this text to this file; it was removed and replaced with this version. No other file was affected.
 
 **Inference, not verified:** the PCAWG strand convention in note 3; the flag behaviour in note 1 (from help text only).
+
+---
+
+## Pass 4 — `CP1` audit (2026-12-01, Auditor: Claude Fable)
+
+- **Audited commit:** `7888654`. Repo `HEAD` was `4635772`; `git diff 7888654 HEAD` adds only `docs/audit/HANDOFF_CP1.md`. Working tree clean before the audit.
+- **Prior steers to verify:** none open (all 18 closed at `f7f1a1a`). The six Pass 3 notes for `CP1` are checked below.
+- **Tags:** auditor tags stand unless O.J.R. overrides them.
+
+### Auditor recommendation
+
+**Do not take Option B (rescoped Go). Follow the pre-registered rule: Option A (pivot to `Intasome-WEFT`), or Option C if O.J.R. does not want the runner-up.**
+
+- All three `CP1` artifacts reproduce exactly from the committed code, and nothing indicates `VAULT_FINAL` or `VAL_DEV` data entered any statistic.
+- Gate 2A and Gate 2B did not pass. That part of the builder's verdict is right and was reported without moving the thresholds.
+- The two results Option B would be built on are the two weakest in the checkpoint. Gate 1 passes on conditions that could not fail and shows that S1 cleavage sites are microsatellites, which a trivial repeat score also detects (Steer 19). The "partial positive" on eccDNA versus background has no artifact control and its headline replication claim is wrong (Steer 20).
+- "Falsified" is too strong for Gate 2. Gate 2A was a low-powered test on 113–139 HRD donors with one arm on doubtful coordinates, and Gate 2B ran on substitute datasets (Steers 21–22). The accurate summary is "did not pass a reduced test". That still triggers the pivot rule in `BLUEPRINT.md` §4 as written.
+- If O.J.R. pivots, `Intasome-WEFT` needs its own `CP0` (splits, nulls, oracle-fail). Nothing locked here transfers.
+
+### Verification of the six Pass 3 notes
+
+| Note | Status | Evidence |
+|---:|---|---|
+| 1 Structural-zero exclusion | Addressed | Gate 2A runs `factorial` both full and with `--exclude-offsets` on the four boundary positions, and states the cost (246 of 2,016 pairs at L=64). Gate 2B excludes them in every arm. |
+| 2 Held-out eccDNA sample lock | Partly | `splits/eccdna_manifest.json` exists, is hashed, and its vault sample list is passed to the guard. Only `DEV` sample files are on disk. But there is no script that generates it (Steer 23). CReSIL was not used. |
+| 3 Coordinate base | Partly | MAF deletions: 3,154/3,154 and 14,715/14,715 exact reference matches, written by the script into the artifact. The BEDPE and Circle-Map evidence quoted in the handoff is not produced by any committed script (Steer 23), and the BEDPE handling itself is doubtful (Steer 22). |
+| 4 BEDPE unit test | Addressed | The test now forces `mh_len == 0` and asserts the product for all four classes. `results/cp0_controls.json` was not regenerated after this edit; I did not re-run it this pass. |
+| 5 Naming and attribution | Addressed | Docstring and `ROADMAP.md` attribution corrected. |
+| 6 `TRANS_OTHER` reporting | Addressed | Present in the Gate 2A and 2B class counts. |
+
+### Reproduction
+
+| Artifact | Result |
+|---|---|
+| `results/cp1_gate1_s1endseq.json` | identical (all fields except wall time) |
+| `results/cp1_gate2a_pcawg.json` | identical |
+| `results/cp1_gate2b_eccdna.json` | identical |
+| `splits/SHA256SUMS.txt` | 5/5 OK; the four `CP0` manifests are unchanged |
+
+Method: the builder's modules were imported unchanged with `REPO_ROOT` pointed at a scratch directory holding a byte-identical copy of `splits/`, so results were written outside the repo.
+
+`VAULT_FINAL` and `VAL_DEV`: Gate 2A opens only the ICGC tarball and only members belonging to `DEV` donors; the TCGA tarball is unextracted and its hash is unchanged. Gate 2B reads only the `DEV` sample lists; the 11 GSE292750 files on disk are all `DEV`. Sequences are loaded for `DEV` chromosomes only. See Steer 24 for one place where sealed rows are parsed before being discarded.
+
+### Numbered steers
+
+**Steer 19 — Gate 1 "STRONG PASS" is not supported; the gate conditions could not fail.** Tag: `[BLOCKING]` before Gate 1 is used to justify a rescope or any Non-B claim; `[WORDING]` otherwise
+- Where: `pilot/run_cp1_gate1_s1endseq.py:294-306`; handoff §1; `ROADMAP.md` state block.
+- The pass conditions require at least one call of the right class on an "anti-diagonal" (defined at `:210` as 271 of the 2,016 pairs). The contrasts are saturated, so that is automatic:
+
+| Arm | Order-1 positions significant | Order-2 pairs at 0.01 | Significant among anti-diagonal pairs | Among all other pairs |
+|---|---:|---:|---:|---:|
+| GM15850, no `(TA)n` (headline) | 10/64 | 2,016/2,016 | 1.00 | 1.00 |
+| KM12, no `(TA)n` | 19/64 | 1,811/2,016 | 0.91 | 0.90 |
+| KM12, `(TA)n` subset | 49/64 | 1,381/2,016 | 0.59 | 0.70 |
+| KM12 vs GM15850 | 34/64 | 708/2,016 | 0.28 | 0.36 |
+| **GM15851, no `(TA)n`** | 0/64 | **24/2,016** | **0.00** | 0.01 |
+
+- No arm shows anti-diagonal enrichment. The `IDENTITY` class sits on anti-diagonals in 8–10% of its calls, against 13% expected by chance. Nothing here tests mirror or cruciform geometry; it tests whether the windows differ from random genome.
+- They differ because they are repeats. Fraction of foreground windows overlapping a RepeatMasker simple repeat or low-complexity region: KM12 `(TA)n` 83%, KM12 no-`(TA)n` 49%, GM15850 37%, GM15851 12%; random hg19 windows 2.3%. The background is GC-matched random genome, not repeat-matched.
+- A one-line repeat score (number of distinct 3-mers in the window) separates foreground from background with AUROC 0.97, 0.76, 0.71 and 0.56 in the same four arms. The number of WEFT calls tracks the repeat fraction. Order-1 is significant in every arm except GM15851, so the signal is not zero-marginal.
+- Watson–Crick: 6 of 1,381 calls in the `(TA)n` subset are `WC_CRUCIFORM` (2 on anti-diagonals), and that subset was selected by a `(TA)×6` text match. The strongest WC calls are adjacent positions, (13,14) and (50,51), which is the TA step itself. `BLUEPRINT.md` §4 asks for "E_WC dominant"; it is 0.4% of calls.
+- GM15851, the second non-MSI sample, was run and is in the artifact (24 calls, none anti-diagonal, RNAfold AUROC 0.49). It appears nowhere in the handoff or `ROADMAP.md`. The gate's RNAfold condition was evaluated on GM15850 only; KM12 no-`(TA)n` fails it at 0.57, which the handoff does disclose.
+- RNAfold "below random" (AUROC 0.27, p = 1e-8) is again a significant separation in the opposite direction, tested one-sidedly (`auroc <= 0.55`). Same pattern as Pass 1 Steer 10.
+- To close: report GM15851; test against a repeat-matched background; add a geometry contrast (anti-diagonal versus distance-matched other pairs); restate the verdict.
+
+**Steer 20 — The eccDNA-versus-background "partial positive" is not interpretable, and "identical #1 pair" is false.** Tag: `[BLOCKING]` before it is used to justify a rescope or any claim; `[WORDING]` otherwise
+- Where: handoff §1 row 3 and §4; `ROADMAP.md` state block and changelog.
+- `[45,50]` is the top pair in the long-read set at `p_adj` 0.26, i.e. not significant. In the short-read PCa set it ranks 14th of 31; the top short-read pair is `[50,51]`. The long-read set has no significant pair at all, and 0 of the 31 short-read pairs reach 0.05 there (`n_replicated_lr_fwer005: 0` in the artifact).
+- Sign agreement of 24/31 has a baseline above one half: across all 1,770 tested pairs the same statistic is 54%, and 53% among clearly non-significant pairs (auditor measurement from the builder's own maps). The quoted `p = 9.4e-11` treats 496 matrix cells as independent.
+- `BLUEPRINT.md` §3 specifies a within-study contrast precisely because a junction-versus-genome contrast carries library and mapping artifacts. That within-study contrast is null here (0 calls, both modes). The versus-background arm shows Order-1 significant at 26 of 64 positions (λ₁ 5.4), and 11 of its 31 pairs are adjacent positions clustered within 6 bp of the two breakpoints: composition near called breakpoints.
+- No mappability filter exists in any `CP1` script. `BLUEPRINT.md` §2B.4 requires a unique-mappability primary arm, and the `CP0` handoffs said it would be staged at the start of `CP1`. Called junctions are mappable by construction and random background positions are not, which is enough to produce a versus-background signal that also recurs in another eccDNA dataset. The omission is not mentioned in the `CP1` handoff.
+- Checked and not a problem: junction recurrence across samples is negligible (49,656 kept per sample versus 49,609 pooled).
+
+**Steer 21 — Gate 2B was run on substitute datasets; the verdict should say so.** Tag: `[WORDING]`
+- Pre-registered: CircleBase V2 tumour versus matched normal, replicated in long-read CReSIL. Run: GSE292750 prostate-cancer versus unrelated male controls, replicated in CircleBase `NanoCircle` sperm (1,358 junctions). The handoff gives the reason (server throttling) but the verdict table still reads as the pre-registered gate.
+- 8 of 10 `DEV` PCa files and 3 of 4 male control files were used; missing files are skipped silently by `bed.exists()` (`run_cp1_gate2b_eccdna.py:67`). The handoff names one missing PCa file, not both, and not the missing control.
+- Selection differs by group: all three control samples hit the top-10,000-by-split-reads cap, while five of eight PCa samples are below it (907 to 7,982 junctions). The two groups therefore differ in junction confidence.
+- `data/circlebase/Multiple_Myeloma_Cell_Line.tsv.gz` is on disk and unreferenced anywhere. Please say what it was used for.
+
+**Steer 22 — Gate 2A is a real null but a weak test; "falsified" and "immaculate calibration" overstate it.** Tag: `[WORDING]`; `[BLOCKING]` before any re-test of Gate 2A or reuse of the SV BEDPE arm
+- Effective sample size: HRD events come from 113 donors in Arm 1 (top five donors supply 27% of events), 139 in Arm 3, 129 in Arm 2. Permutation is at event level, which is harmless for a null and would be anti-conservative for any positive. No minimum detectable effect is reported.
+- Labels: HRD is SBS3 ≥ 500 and HRP is SBS3 = 0, nothing else (147 and 1,019 `DEV` donors, 19 dropped). The blueprint's definition also names BRCA status and ID6.
+- A sanity signal worth recording: HRD deletions carry longer microhomology than HRP in both MAF arms (mean 2.10 vs 1.50, and 2.21 vs 1.53). The labels and the canonicalizer are doing something sensible there.
+- Arm 2 does not show that shift (1.22 vs 1.24), which points at its coordinates. `run_cp1_gate2a_pcawg.py:357-363` takes the largest `k` up to 24 with `seq[pl-k:pl] == seq[pr:pr+k]` and shifts `pr` by it. For a blunt junction that equality holds by chance about a quarter of the time at `k = 1`, and the shift then moves R by one base and manufactures microhomology. The handoff's support for the convention is that it raises the long-MH fraction, which any homology-maximising rule would do. Duplications, inversions and translocations get no adjustment and no check.
+- Arm 3 (L = 24, deletions ≥ 12 bp) is outside the pre-registration and outside everything calibrated at `CP0`, which was L = 64 only. No null or oracle-fail was run at L = 24.
+- No mappability filter (see Steer 20).
+- Thirteen contrasts are each tested at 0.01 with no adjustment across them. Irrelevant for a null; say so if any are ever cited.
+
+**Steer 23 — Numbers and a split manifest with no generating script.** Tag: `[BLOCKING]` (`AGENTS.md` §2.6)
+- `splits/eccdna_manifest.json` has no generator in the repo. It says the split is a SHA256 rule on the GSM ID with seed `weft-chimera-eccdna-v1`; I tried ten seed and format combinations and none reproduces the assignment. The pre-coordinate lock cannot be verified from git, because the manifest, the data loader and the results are all in one commit. File times are consistent with the claim for GSE292750 (manifest 15:58, downloads 15:59–16:02) but `NanoCircle.tsv.gz` was on disk at 15:42.
+- Handoff §3.3 quotes a 7×7 match-rate matrix, SNOWMAN/BRASS counts (n = 241, 17.0%), and `mean_mh` figures for Circle-Map and NanoCircle. Handoff §1 and `ROADMAP.md` quote "raw gapped id 0.291–0.307 vs 0.275–0.277". No committed script computes any of these.
+- To close: commit the manifest generator and a script that writes the coordinate-convention evidence and the gapped-identity rates to an artifact, or remove the numbers.
+
+**Steer 24 — Sealed rows are parsed before the split check.** Tag: `[WORDING]`
+- `run_cp1_gate2a_pcawg.py:215-227` reads variant type and reference-allele length for every MAF row, including ICGC rows on vault chromosomes and rows from `VAL_DEV` donors, and only then applies `assign_junction_split`. The BEDPE loop at `:343-351` likewise reads the caller column first. `SPLIT_PROTOCOL.md` says such rows are "never read or inspected".
+- Nothing from those rows is retained, counted or output, so the seal holds in substance. Move the split check to the first statement in each loop so that it also holds in the letter.
+
+### Scope declaration
+
+**Read in full:** `docs/audit/HANDOFF_CP1.md`, `AUDIT_STATE.md`, `pilot/run_cp1_gate1_s1endseq.py`, `pilot/run_cp1_gate2a_pcawg.py`, `pilot/run_cp1_gate2b_eccdna.py`, `splits/eccdna_manifest.json`; the `git diff f7f1a1a 7888654` for `pilot/run_cp0_null_oracle.py`, `pilot/test_cp0_controls.py`, `splits/SPLIT_PROTOCOL.md`, `splits/SHA256SUMS.txt`, and the changed lines of `ROADMAP.md`.
+
+**Parsed by script, not read line by line:** the three `results/cp1_*.json` artifacts (every block summarised and compared field by field against a re-run).
+
+**Not read this pass:** `docs/BLUEPRINT.md` (relied on the Pass 1 reading for the gate wording quoted above), `docs/META_PLAN.md`, `docs/DEV_INSIGHTS.md`, `AGENTS.md`, unchanged `pilot/` modules, `results/cp0_*.json` (not re-run), unchanged regions of `ROADMAP.md`, `README.md`, `LICENSE`, `.gitignore`. Raw data (BigWigs, MAF, ICGC tarball, GSE292750 BEDs, `NanoCircle.tsv.gz`, hg19/hg38 and RepeatMasker tables) was touched only through the builder's loaders on `DEV` chromosomes and `DEV` donors or samples. Not opened at all: the TCGA tarball, `Multiple_Myeloma_Cell_Line.tsv.gz`, anything under `VAL_DEV`.
+
+**Auditor inspection runs:** three scripts in the session scratchpad (`audit_cp1_inspect.py`, `audit_cp1_repro.py`, `audit_cp1_misc.sh`). They import the builder's modules unchanged and write nothing in the repo. Extra measurements (repeat overlap, the 3-mer score, the all-pairs sign baseline, donor counts) were taken by wrapping the builder's functions during the reproduction run.
+
+**Inference, not verified:** that Circle-Map BED column 5 is the split-read count (the builder's assumption, which matches my recollection). The "about a quarter" chance-match rate in Steer 22 is the uniform-base expectation, not measured on these junctions. The builder labels GM15850 and GM15851 as MSS lines; my recollection is that they are a Friedreich-ataxia lymphoblastoid line and a control, which would matter for interpreting the gap between them, but I did not check.
