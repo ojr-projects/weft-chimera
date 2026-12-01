@@ -1,10 +1,10 @@
 # Master Roadmap & Kill-Gate Registry — `WEFT-Chimera`
 
 > **State at 2026-12-01 (Read This First After Restart or Compaction):**
-> - **Phase:** Initial repository scaffold complete (`CP0` not yet started).
-> - **AUDIT_DEBT:** `GREEN` (see `AUDIT_STATE.md`).
+> - **Phase:** `CP0` complete (`Kill Gate 0 PASS`, 3-way splits SHA256-locked, 3/3 real-`hg38` oracle-fail checks verified, `RNAfold` + Non-B controls verified). **HALTED FOR CLAUDE FABLE PASS-1 AUDIT (`docs/audit/HANDOFF_CP0.md`).**
+> - **AUDIT_DEBT:** **`RED — HALT & REQUEST AUDIT`** (see `AUDIT_STATE.md`). **DO NOT touch positive real-data discovery (`CP1`) until O.J.R. clears `CP0`!**
 > - **Frozen Foundation Binary:** `/home/oliver/code/WEFT/rust/target/release/weft` (`v1.0.0`, read-only).
-> - **Shared Reference Cache:** `/home/oliver/data/weft_shared/` & `/home/oliver/code/WEFT/data/` (check before downloading anything!).
+> - **Shared Reference Cache:** `/home/oliver/data/weft_shared/` (`hg38.fa.gz`, `hg19.fa.gz`, `hg38_rmsk.txt.gz`, PCAWG SVs & indels).
 > - **Standing Rule:** Zero CRISPR real-data analyses. Local ceiling `<= 12T / 1h` (escalate larger jobs to AWS EC2 spot).
 
 ---
@@ -12,12 +12,13 @@
 ## Stage 1 — Zero-Rust Fast-Kill Funnel (`CP0` → `CP1`)
 
 ### Checkpoint `CP0` — Design, 3-Way Locked Splits & Real-Genome Null-Oracle Lock
-- [ ] Populate & SHA256-hash `splits/SPLIT_PROTOCOL.md` (`DEV` / `VAL_DEV` / `VAULT_FINAL`) **before inspecting any positive discovery data**.
-- [ ] Verify shared local references (`/home/oliver/data/weft_shared/`) and stage minimal Stage-1 datasets (`<= 15 GB` local scratch; escalate larger downloads to AWS).
-- [ ] Build & run the **real-genome exchangeable null panel + oracle-fail tests**:
-  - 300-replicate exchangeable real-`hg38` paired-locus null (non-overlapping, RepeatMasker-masked, matched on span `D ± 10%`, GC, & exact MH length `m`) + oracle-fail checks (untrimmed left-aligned MH & unstratified Alu–Alu MUST fail!).
-- [ ] Benchmark trivial baseline + comparator positive control (`docs/DEV_INSIGHTS.md` §3.5).
-- [ ] **HALT (`AUDIT_DEBT = RED`):** Commit named `CP0` snapshot, write `docs/audit/HANDOFF_CP0.md`, and wait for Claude Fable audit + O.J.R. triage before touching real positive data.
+- [x] Populate & SHA256-hash `splits/SPLIT_PROTOCOL.md` (`DEV` / `VAL_DEV` / `VAULT_FINAL`) **before inspecting any positive discovery data** (`splits/SHA256SUMS.txt` verified OK; `DEV` = 5 odd chroms / 1,267 ICGC aliquots, `VAL_DEV` = 6 odd chroms / 659 ICGC aliquots, `VAULT_FINAL` = 11 even chroms / 822 TCGA aliquots — SEALED).
+- [x] Verify shared local references (`/home/oliver/data/weft_shared/`) and stage minimal Stage-1 references (`hg38_rmsk.txt.gz` 155.6 MB, PCAWG ICGC+TCGA SVs 7.7 MB, `chimera` env with ViennaRNA 2.8.0 + `pyBigWig`).
+- [x] Build & run the **real-genome exchangeable null panel + oracle-fail tests** (`pilot/run_cp0_null_oracle.py` -> `results/cp0_null_oracle.json`):
+  - **Kill Gate 0 PASS:** 300-rep real-`hg38` paired-locus null (`N=500 vs 500`, `DEV` chroms, non-overlapping, RepeatMasker-masked, MH-trimmed, matched on chrom/span/GC/`m`) achieved **FWER@0.05 = `0.0367` (`11/300` ≤ 0.05)**, **median $\lambda_2 = 1.0129 \in [0.95, 1.05]$**, **`0/300` boundary-pair hits**; small-N arm (`N=100 vs 100`, 100 reps) achieved FWER@0.05 = `0.0400`.
+  - **3/3 Oracle-Fail Checks Verified:** Left-aligned untrimmed MH (`2` calls, $p_{\text{adj}} = 2.23 \times 10^{-10} \to 0$ trimmed), unmasked real *Alu–Alu* NAHR (`15` calls, $p_{\text{adj}} = 1.18 \times 10^{-6}, \lambda_2 = 1.221 \to 0$ masked), and clonal duplication (`819` calls, $\lambda_2 = 4.010 \to 0$ deduped).
+- [x] Benchmark trivial baseline + comparator positive control (`pilot/test_cp0_controls.py` -> `results/cp0_controls.json`, correcting `BLUEPRINT.md` §2B raw indicator non-orthogonality into exact orthonormal 9-df Walsh–Hadamard $V_4$ Parseval basis): `RNAfold` detects WC cruciform (`AUROC = 0.713`, `ΔMFE = -2.86`) while scoring below random on zero-marginal H-DNA mirror repeats (`AUROC = 0.412`, `ΔMFE = +0.81`) where WEFT recovers the full stem ($p_{\text{adj}} = 6.66 \times 10^{-30}$).
+- [x] **HALT (`AUDIT_DEBT = RED`):** Commit named `CP0` snapshot, write `docs/audit/HANDOFF_CP0.md`, and wait for Claude Fable audit + O.J.R. triage before touching real positive data.
 
 ### Checkpoint `CP1` — 48-Hour Real-Data Kill-Gate Smoke Panel (`DEV` Split Only)
 - [ ] Execute Stage-1 smoke tests using **Frozen `WEFT v1.0.0` binary (`L=64` split `32 || 32`) + thin Python wrappers (ZERO Rust forks in Stage 1)**:
@@ -61,3 +62,4 @@
 
 ## Changelog
 - **2026-12-01:** Initialized repository from `WEFT/adventures/META_PLAN.md` & `docs/BLUEPRINT.md` (`CP0` ready).
+- **2026-12-01 (`CP0` Complete — `AUDIT_DEBT = RED`):** Locked 3-way splits (`DEV`/`VAL_DEV`/`VAULT_FINAL`) with SHA256 hashes, implemented outer-boundary MH canonicalizer + exact 9-df Walsh–Hadamard $V_4$ Non-B projector, verified `RNAfold` comparator & Non-B oracle controls (`results/cp0_controls.json`), and passed Kill Gate 0 (`FWER@0.05 = 0.0367`, `median λ₂ = 1.0129`, 3/3 real-`hg38` oracle-fail proofs in `results/cp0_null_oracle.json`). Halted for Claude Fable Pass-1 audit (`docs/audit/HANDOFF_CP0.md`).

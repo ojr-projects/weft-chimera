@@ -1,0 +1,128 @@
+{
+  "weft_bin": "/home/oliver/code/WEFT/rust/target/release/weft",
+  "dev_chroms_only": [
+    "chr1",
+    "chr3",
+    "chr5",
+    "chr7",
+    "chr9"
+  ],
+  "hg38_fasta": "/home/oliver/data/weft_shared/hg38.fa.gz",
+  "hg38_rmsk": "/home/oliver/data/weft_shared/annotations/hg38_rmsk.txt.gz",
+  "pool_sizes": {
+    "masked_nonoverlap": 50000,
+    "unmasked_nonoverlap": 50000,
+    "alu_alu_real": 1214
+  },
+  "kill_gate_0_primary_300rep": {
+    "n_reps": 300,
+    "n_fg": 500,
+    "n_bg": 500,
+    "n_perm": 500,
+    "elapsed_sec": 48.3,
+    "fwer_o1_05": 0.0467,
+    "fwer_o2_05": 0.0367,
+    "fwer_o2_01": 0.0067,
+    "n_reps_sig_o2_05": 11,
+    "n_reps_sig_o2_01": 2,
+    "boundary_pair_hits_05": 0,
+    "nonboundary_pair_hits_05": 11,
+    "lambda_1_median": 0.9984,
+    "lambda_1_iqr": [
+      0.9204,
+      1.079
+    ],
+    "lambda_2_median": 1.0129,
+    "lambda_2_mean": 1.0135,
+    "lambda_2_iqr": [
+      1.0048,
+      1.0236
+    ],
+    "min_p2_median": 0.495
+  },
+  "small_n_100rep": {
+    "n_reps": 100,
+    "n_fg": 100,
+    "n_bg": 100,
+    "n_perm": 500,
+    "elapsed_sec": 12.39,
+    "fwer_o1_05": 0.05,
+    "fwer_o2_05": 0.04,
+    "fwer_o2_01": 0.02,
+    "n_reps_sig_o2_05": 4,
+    "n_reps_sig_o2_01": 2,
+    "boundary_pair_hits_05": 0,
+    "nonboundary_pair_hits_05": 4,
+    "lambda_1_median": 0.9818,
+    "lambda_1_iqr": [
+      0.9126,
+      1.0963
+    ],
+    "lambda_2_median": 1.0901,
+    "lambda_2_mean": 1.0894,
+    "lambda_2_iqr": [
+      1.0761,
+      1.1038
+    ],
+    "min_p2_median": 0.5619
+  },
+  "oracle_fail_suite": {
+    "oracle_fail_A_left_aligned_mh": {
+      "description": "Real hg38 MH-length shift (fg 50% m>=2 vs bg 10% m>=2) with ZERO true interrupted MH",
+      "broken_untrimmed_unstratified": {
+        "sig_005_o2": 2,
+        "min_p_adj_o2": 2.22586129e-10,
+        "lambda_2": 1.023333,
+        "top_pair": [
+          17,
+          49
+        ],
+        "top_g2": 149.15
+      },
+      "safeguarded_trimmed_m_stratified": {
+        "sig_005_o2": 0,
+        "min_p_adj_o2": 0.798403194,
+        "lambda_2": 1.034848
+      },
+      "oracle_fail_verified": true
+    },
+    "oracle_fail_B_alu_alu_nahr": {
+      "description": "20% (300/1,500) real hg38 homologous-core SINE/Alu-Alu NAHR loci in RepeatMasker-unmasked foreground",
+      "broken_unmasked": {
+        "n_fg": 1500,
+        "n_bg": 1500,
+        "sig_005_o2": 15,
+        "min_p_adj_o2": 1.17723342e-06,
+        "lambda_2": 1.221322
+      },
+      "safeguarded_repeatmasker_masked": {
+        "n_fg": 243,
+        "n_bg": 326,
+        "sig_005_o2": 0,
+        "min_p_adj_o2": 0.74251497,
+        "lambda_2": 1.021442
+      },
+      "oracle_fail_verified": true
+    },
+    "oracle_fail_C_clonal_duplication": {
+      "description": "40 real hg38 junctions clonally duplicated 8x (within \u00b110 bp) in foreground",
+      "broken_undeduplicated": {
+        "n_fg": 520,
+        "n_bg": 520,
+        "sig_005_o2": 819,
+        "min_p_adj_o2": 1.81055013e-15,
+        "lambda_2": 4.010406
+      },
+      "safeguarded_dedup_32bp": {
+        "n_fg": 200,
+        "n_bg": 200,
+        "sig_005_o2": 0,
+        "min_p_adj_o2": 0.383233533,
+        "lambda_2": 1.048876
+      },
+      "oracle_fail_verified": true
+    }
+  },
+  "kill_gate_0_pass": true,
+  "total_elapsed_sec": 88.62
+}

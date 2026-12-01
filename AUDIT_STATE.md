@@ -4,25 +4,25 @@
 
 ## Current Status
 - **Track:** `weft-chimera` (`WEFT-Chimera`)
-- **Current Checkpoint:** `CP0` — Design, 3-Way Splits & Real-Genome Null-Oracle Lock
-- **AUDIT_DEBT:** `GREEN` *(Working toward `CP0`; flip to `RED` immediately upon finishing `CP0` or hitting any debt cap below)*
-- **Last Audited Commit:** `NONE` *(Initial scaffold — 2026-12-01)*
-- **Compute Target:** Local WSL2 (`<= 12T / 1h` ceiling; escalate bigger jobs to AWS EC2 spot)
-- **VAULT_FINAL Status:** `SEALED` *(Must remain untouched until `CP3` is signed off!)*
+- **Current Checkpoint:** `CP0` — Design, 3-Way Splits & Real-Genome Null-Oracle Lock (`COMPLETE — AWAITING AUDIT`)
+- **AUDIT_DEBT:** **`RED — HALT & REQUEST AUDIT`** *(CP0 boundary reached + core Stage-1 wrapper/eval LOC > 500 cap; halted strictly before touching any positive real-data discovery signal!)*
+- **Last Audited Commit:** `NONE` *(Pending Pass 1 audit of `CP0`)*
+- **Compute Target:** Local WSL2 (`<= 12T / 1h` ceiling; CP0 ran in `88.6 s` on 8 threads; escalate bigger jobs to AWS EC2 spot)
+- **VAULT_FINAL Status:** **`SEALED`** *(All 11 even autosomes + 100% TCGA-PCAWG 822 aliquots + Mouse CircleBase V2; strictly untouched and SHA256-locked in `splits/SHA256SUMS.txt`!)*
 
 ## Quantitative Debt Counters (Reset to 0 Only After Named Audit Clears)
 | Trigger | Current | Hard Cap (`RED` Halt) |
 |---|---:|---:|
-| New statistical estimators / modes since last audit | `0` | `2` |
-| Core statistical / evaluation LOC added since last audit | `0` | `500` |
-| Distinct real-data discovery / benchmark tables since last audit | `0` | `3` |
+| New statistical estimators / modes since last audit | `1` *(Walsh–Hadamard $V_4$ 9-df Non-B projector over frozen `weft v1.0.0` `lor_16`)* | `2` |
+| Core statistical / evaluation LOC added since last audit | `1,735` *(all `pilot/*.py` Stage-1 wrappers & CP0 null/oracle/control suites)* | `500` |
+| Distinct real-data discovery / benchmark tables since last audit | `0` *(zero positive real-data discovery touched!)* | `3` |
 | Unresolved `[BLOCKING]` / `[WORDING]` steers | `0` | `1` |
 | Unaudited claim upgrades in `ROADMAP.md` | `0` | `1` |
 
 ## Checkpoint Progress
 | Checkpoint | Gate | Status | Audited Commit | Handoff Doc |
 |---|---|---|---|---|
-| **`CP0`** | Design, 3-way splits (`DEV`/`VAL_DEV`/`VAULT_FINAL`) & real-genome null-oracle lock | `IN_PROGRESS` | — | `docs/audit/HANDOFF_CP0.md` *(pending)* |
+| **`CP0`** | Design, 3-way splits (`DEV`/`VAL_DEV`/`VAULT_FINAL`) & real-genome null-oracle lock | **`AWAITING_AUDIT (RED HALT)`** | *(pending Pass 1)* | `docs/audit/HANDOFF_CP0.md` |
 | **`CP1`** | 48-hour Zero-Rust real-data kill-gate smoke verdict (Go / Pivot / Kill) | `LOCKED (needs CP0)` | — | — |
 | **`CP2`** | Stage-2 engine build, sibling-mode parity (`< 1e-8`) & E6 multi-screen nulls | `LOCKED (needs CP1)` | — | — |
 | **`CP3`** | Full `DEV`/`VAL_DEV` discovery, comparators, power certificates (`W`, `MDE_80%`) | `LOCKED (needs CP2)` | — | — |

@@ -1,0 +1,552 @@
+[
+  {
+    "filename": "GSM6180987_S1_END_seq_KM12_replicate1.neg.bw",
+    "size_bytes": "93085005",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180987_S1_END_seq_KM12_replicate1.pos.bw",
+    "size_bytes": "96603542",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180988_S1_END_seq_SW48_replicate1.neg.bw",
+    "size_bytes": "82327939",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180988_S1_END_seq_SW48_replicate1.pos.bw",
+    "size_bytes": "85082746",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180989_S1_END_seq_RKO_replicate1.neg.bw",
+    "size_bytes": "75402266",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180989_S1_END_seq_RKO_replicate1.pos.bw",
+    "size_bytes": "78551651",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180990_S1_END_seq_SW620_replicate1.neg.bw",
+    "size_bytes": "110773807",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180990_S1_END_seq_SW620_replicate1.pos.bw",
+    "size_bytes": "114678781",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180991_S1_END_seq_SW837_replicate1.neg.bw",
+    "size_bytes": "113577687",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180991_S1_END_seq_SW837_replicate1.pos.bw",
+    "size_bytes": "117185510",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180992_S1_END_seq_SW48_replicate2.neg.bw",
+    "size_bytes": "115121593",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180992_S1_END_seq_SW48_replicate2.pos.bw",
+    "size_bytes": "119098999",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180993_S1_END_seq_RKO_replicate2.neg.bw",
+    "size_bytes": "100186829",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180993_S1_END_seq_RKO_replicate2.pos.bw",
+    "size_bytes": "103707533",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180994_S1_END_seq_SW620_replicate2.neg.bw",
+    "size_bytes": "71408849",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180994_S1_END_seq_SW620_replicate2.pos.bw",
+    "size_bytes": "74038503",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180995_S1_END_seq_SW837_replicate2.neg.bw",
+    "size_bytes": "76464265",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180995_S1_END_seq_SW837_replicate2.pos.bw",
+    "size_bytes": "78500011",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180996_S1_END_seq_KM12_replicate2.neg.bw",
+    "size_bytes": "17337867",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180996_S1_END_seq_KM12_replicate2.pos.bw",
+    "size_bytes": "17886077",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180997_S1_END_seq_KM12_replicate3.neg.bw",
+    "size_bytes": "96461769",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180997_S1_END_seq_KM12_replicate3.pos.bw",
+    "size_bytes": "98585973",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180998_S1_END_seq_KM12_shWRN_NT.neg.bw",
+    "size_bytes": "93171622",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180998_S1_END_seq_KM12_shWRN_NT.pos.bw",
+    "size_bytes": "95064214",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180999_S1_END_seq_KM12_shWRN_Dox48h.neg.bw",
+    "size_bytes": "83323494",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6180999_S1_END_seq_KM12_shWRN_Dox48h.pos.bw",
+    "size_bytes": "84981425",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181000_S1_END_seq_KM12_DMSO.neg.bw",
+    "size_bytes": "99292914",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181000_S1_END_seq_KM12_DMSO.pos.bw",
+    "size_bytes": "102051051",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181001_S1_END_seq_KM12_G2arrest.neg.bw",
+    "size_bytes": "73411360",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181001_S1_END_seq_KM12_G2arrest.pos.bw",
+    "size_bytes": "75835386",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181002_S1_END_seq_KM12_APH600nM.neg.bw",
+    "size_bytes": "86366994",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181002_S1_END_seq_KM12_APH600nM.pos.bw",
+    "size_bytes": "88922940",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181003_S1_END_seq_KM12_G1arrest.neg.bw",
+    "size_bytes": "17778302",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181003_S1_END_seq_KM12_G1arrest.pos.bw",
+    "size_bytes": "18357949",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181004_S1_END_seq_GM15851_DMSO.neg.bw",
+    "size_bytes": "98907524",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181004_S1_END_seq_GM15851_DMSO.pos.bw",
+    "size_bytes": "102178703",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181005_S1_END_seq_GM15851_PA1.neg.bw",
+    "size_bytes": "140665279",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181005_S1_END_seq_GM15851_PA1.pos.bw",
+    "size_bytes": "204154346",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181006_S1_END_seq_GM15850_DMSO_replicate1.neg.bw",
+    "size_bytes": "115222521",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181006_S1_END_seq_GM15850_DMSO_replicate1.pos.bw",
+    "size_bytes": "118611993",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181007_S1_END_seq_GM15850_PA1_replicate1.neg.bw",
+    "size_bytes": "119047576",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181007_S1_END_seq_GM15850_PA1_replicate1.pos.bw",
+    "size_bytes": "122825183",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181008_S1_END_seq_GM15850_DMSO_replicate2.neg.bw",
+    "size_bytes": "84751076",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181008_S1_END_seq_GM15850_DMSO_replicate2.pos.bw",
+    "size_bytes": "87249523",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181009_S1_END_seq_GM15850_PA1_replicate2.neg.bw",
+    "size_bytes": "82056929",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181009_S1_END_seq_GM15850_PA1_replicate2.pos.bw",
+    "size_bytes": "84368489",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181010_S1_END_seq_GM15851_PairedwithP1_END_Seq.neg.bw",
+    "size_bytes": "66331378",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181010_S1_END_seq_GM15851_PairedwithP1_END_Seq.pos.bw",
+    "size_bytes": "68335790",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181011_P1_END_seq_GM15851.neg.bw",
+    "size_bytes": "49064747",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181011_P1_END_seq_GM15851.pos.bw",
+    "size_bytes": "50844352",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181012_S1_END_seq_iPSC_i3N_day5.neg.bw",
+    "size_bytes": "69509114",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181012_S1_END_seq_iPSC_i3N_day5.pos.bw",
+    "size_bytes": "71713287",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181013_S1_END_seq_iPSC_i3N_day3_replicate1.neg.bw",
+    "size_bytes": "56859342",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181013_S1_END_seq_iPSC_i3N_day3_replicate1.pos.bw",
+    "size_bytes": "59042008",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181014_S1_END_seq_iPSC_i3N_day2_replicate1.neg.bw",
+    "size_bytes": "68909639",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181014_S1_END_seq_iPSC_i3N_day2_replicate1.pos.bw",
+    "size_bytes": "70680297",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181015_S1_END_seq_iPSC_i3N_day1_replicate1.neg.bw",
+    "size_bytes": "64623257",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181015_S1_END_seq_iPSC_i3N_day1_replicate1.pos.bw",
+    "size_bytes": "66405356",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181016_S1_END_seq_iPSC_replicate1.neg.bw",
+    "size_bytes": "67066686",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181016_S1_END_seq_iPSC_replicate1.pos.bw",
+    "size_bytes": "68657564",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181017_S1_END_seq_iPSC_i3N_day3_replicate2.neg.bw",
+    "size_bytes": "86120272",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181017_S1_END_seq_iPSC_i3N_day3_replicate2.pos.bw",
+    "size_bytes": "87909448",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181018_S1_END_seq_iPSC_i3N_day2_replicate2.neg.bw",
+    "size_bytes": "75477506",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181018_S1_END_seq_iPSC_i3N_day2_replicate2.pos.bw",
+    "size_bytes": "77374519",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181019_S1_END_seq_iPSC_i3N_day1_replicate2.neg.bw",
+    "size_bytes": "65618451",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181019_S1_END_seq_iPSC_i3N_day1_replicate2.pos.bw",
+    "size_bytes": "67079656",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181020_S1_END_seq_iPSC_replicate2.neg.bw",
+    "size_bytes": "78493220",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181020_S1_END_seq_iPSC_replicate2.pos.bw",
+    "size_bytes": "80236155",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181021_END_Seq_KM12_shWRN_NT.neg.bw",
+    "size_bytes": "70422295",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181021_END_Seq_KM12_shWRN_NT.pos.bw",
+    "size_bytes": "72688115",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181022_END_Seq_KM12_shWRN_Dox48h.neg.bw",
+    "size_bytes": "53228655",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181022_END_Seq_KM12_shWRN_Dox48h.pos.bw",
+    "size_bytes": "55228157",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181023_END_seq_KM12_replicate1.neg.bw",
+    "size_bytes": "13071730",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181023_END_seq_KM12_replicate1.pos.bw",
+    "size_bytes": "13516185",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181024_END_seq_KM12_replicate2.neg.bw",
+    "size_bytes": "37488184",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181024_END_seq_KM12_replicate2.pos.bw",
+    "size_bytes": "38954382",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181025_S1_END_seq_GM15851_paired-end.neg.bw",
+    "size_bytes": "8134608",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6181025_S1_END_seq_GM15851_paired-end.pos.bw",
+    "size_bytes": "8226707",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195478_S1-END-seq_SW48_DMSO.hg19.neg.bw",
+    "size_bytes": "52595223",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195478_S1-END-seq_SW48_DMSO.hg19.pos.bw",
+    "size_bytes": "54580670",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195479_S1-END-seq_SW48_G1arrest.hg19.neg.bw",
+    "size_bytes": "61533619",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195479_S1-END-seq_SW48_G1arrest.hg19.pos.bw",
+    "size_bytes": "63608042",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195480_S1-END-seq_MCF10A_DMSO.hg19.neg.bw",
+    "size_bytes": "102024666",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195480_S1-END-seq_MCF10A_DMSO.hg19.pos.bw",
+    "size_bytes": "104640707",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195481_S1-END-seq_MCF10A_G1arrest.hg19.neg.bw",
+    "size_bytes": "78607670",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195481_S1-END-seq_MCF10A_G1arrest.hg19.pos.bw",
+    "size_bytes": "80251154",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195482_S1-END-seq_GM15850_DMSO.hg19.neg.bw",
+    "size_bytes": "56534147",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195482_S1-END-seq_GM15850_DMSO.hg19.pos.bw",
+    "size_bytes": "59442202",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195483_S1-END-seq_GM15850_G1arrest.hg19.neg.bw",
+    "size_bytes": "53758409",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195483_S1-END-seq_GM15850_G1arrest.hg19.pos.bw",
+    "size_bytes": "54111353",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195484_S1-END-seq_PrimaryFibroblasts.hg19.neg.bw",
+    "size_bytes": "103490988",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195484_S1-END-seq_PrimaryFibroblasts.hg19.pos.bw",
+    "size_bytes": "107295744",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195485_S1-END-seq_HACAT.hg19.neg.bw",
+    "size_bytes": "82368287",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195485_S1-END-seq_HACAT.hg19.pos.bw",
+    "size_bytes": "85383437",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195486_S1-END-seq_NHEK.hg19.neg.bw",
+    "size_bytes": "95736340",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195486_S1-END-seq_NHEK.hg19.pos.bw",
+    "size_bytes": "98640076",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6195487_7A.ccs.nonRefCall.vcf.gz",
+    "size_bytes": "58082249",
+    "type": "VCF"
+  },
+  {
+    "filename": "GSM6195488_3A.ccs.nonRefCall.vcf.gz",
+    "size_bytes": "66199820",
+    "type": "VCF"
+  },
+  {
+    "filename": "GSM6195489_11C.ccs.nonRefCall.vcf.gz",
+    "size_bytes": "72158759",
+    "type": "VCF"
+  },
+  {
+    "filename": "GSM6195490_MLH1KOEP.ccs.nonRefCall.vcf.gz",
+    "size_bytes": "71172736",
+    "type": "VCF"
+  },
+  {
+    "filename": "GSM6372152_S1_END_seq_KM12_Paired_with_P1-END-seq.neg.bw",
+    "size_bytes": "69633116",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6372152_S1_END_seq_KM12_Paired_with_P1-END-seq.pos.bw",
+    "size_bytes": "71939765",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6372153_P1_END_seq_KM12.neg.bw",
+    "size_bytes": "58665375",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6372153_P1_END_seq_KM12.pos.bw",
+    "size_bytes": "60774581",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6372154_S1_END_seq_KM12_DMSO_replicate2.neg.bw",
+    "size_bytes": "72899391",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6372154_S1_END_seq_KM12_DMSO_replicate2.pos.bw",
+    "size_bytes": "75438394",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6372155_S1_END_seq_KM12_APH600nM_replicate2.neg.bw",
+    "size_bytes": "71807373",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6372155_S1_END_seq_KM12_APH600nM_replicate2.pos.bw",
+    "size_bytes": "74523494",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6372156_S1_END_seq_KM12_G2arrest_replicate2.neg.bw",
+    "size_bytes": "76213915",
+    "type": "BW"
+  },
+  {
+    "filename": "GSM6372156_S1_END_seq_KM12_G2arrest_replicate2.pos.bw",
+    "size_bytes": "78547091",
+    "type": "BW"
+  }
+]
