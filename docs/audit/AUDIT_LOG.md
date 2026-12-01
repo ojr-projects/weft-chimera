@@ -132,3 +132,117 @@ Do not unlock `CP1` yet. Nothing found suggests `VAULT_FINAL` was touched, and e
 **Auditor inspection runs:** two scripts kept outside the repo in the session scratchpad (`audit_cp0_inspect.py`, `audit_cp0_controls.py`). They import the builder's modules unchanged, call the frozen `weft` binary, and write nothing inside the repo (`git status` clean afterwards). Their numbers above are auditor measurements, not builder results. One arm I ran (a null on an 8×-cloned pool) was badly designed on my side and is not reported.
 
 **Inference, not verified:** that PCAWG project codes ending `-US` are the TCGA cohort (all 822 vault aliquots carry one; no ICGC-fold aliquot does). That ViennaRNA treats `T` as `U` (a DNA hairpin string folded as expected in a one-line check).
+
+---
+
+## Pass 2 — `CP0` verification (2026-12-01, Auditor: Claude Fable)
+
+- **Audited commit:** `220d85adc48c4874239bd6791571198069a18294`. Repo `HEAD` was `a117ccd`; `git diff 220d85a HEAD` adds only `docs/audit/HANDOFF_CP0_R2.md`. Working tree clean before and after the audit.
+- **Tags:** auditor tags stand unless O.J.R. overrides them. No steer is waived.
+
+### Auditor recommendation
+
+All 13 Pass 1 steers are verified closed at `220d85a`. The pre-registered `CP0` content holds: splits are donor- and chromosome-disjoint, `VAULT_FINAL` is untouched, the `discrete` Kill Gate 0 numbers and the single-factor oracle-fail arms reproduce exactly and now show what they claim.
+
+Five new steers (14–18) came out of this pass. None concerns a `CP0` number; all concern tooling that `CP1` uses on its first day. Two are tagged blocking for specific `CP1` actions:
+- Steer 14: `weft factorial` cannot see a complete-separation pattern, and there is no positive control or oracle-fail arm in that mode. `CP1` Gate 2 is a `factorial` analysis.
+- Steer 16: `assign_junction_split()` returns `DEV` when no donor ID is passed, including for TCGA or mouse data.
+
+My advice is that `CP0` can clear, with Steers 14 and 16 fixed before the actions they name. Under `AGENTS.md` §3 rule 4 any open steer keeps `AUDIT_DEBT` red, so O.J.R. has to choose: a short third repair round (all five are small), or an explicit decision to carry them into `CP1` as its first tasks. I would take the short repair round.
+
+### Pass 1 steers — verification
+
+| Steer | Status | How it was checked |
+|---:|---|---|
+| 1 | `VERIFIED_CLOSED` | `A1` reports all four arms; `A2` isolates trimming inside one constant stratum (untrimmed 1 call at (19,51), G² = 1,093; trimmed 0 calls); `B` holds trimming and exact `m` strata constant and changes only masking (27 calls → 0). Oracle block re-derived from committed code: identical. |
+| 2 | `VERIFIED_CLOSED` | Independent test with planted homology: 1,500 junctions with 51–95 bp all return `None` at every equivalent position; 400 at exactly 50 bp and 800 at 40–49 bp are shift-invariant with correct `mh_len`. |
+| 3 | `VERIFIED_CLOSED` | 6,000 short-span (1–6 bp) junctions: 0 non-invariant with the disjoint-anchor check off; all `None` with it on (default). 8,000 mid-span (20–120 bp) junctions: 0 non-invariant under the default. The `A×8` case now gives one answer (`mh_len` 7, or `None` by default). Consequence, as the handoff says: short indels are excluded from two-anchor mode. |
+| 4 | `VERIFIED_CLOSED` | The literal is gone; the POLQ control now builds references, runs them through the canonicalizer and computes the MH difference (`test_cp0_controls.py:428-484`). |
+| 5 | `VERIFIED_CLOSED` | Recomputed from `pcawg_sample_sheet.tsv`: 0 donors shared between any two splits, by `donor_unique_id` and by `icgc_donor_id`. Counts 1,185/1,265, 622/661, 822/822 match. Hash rule recomputed for every donor. `dedup_junctions` keys on donor. |
+| 6 | `VERIFIED_CLOSED` | Protocol table covers every cell. `assign_junction_split()` run over 7,290 combinations (27 contig names squared × 5 donor classes × with/without `chr` prefix): 0 violations of "vault chromosome or TCGA donor is never `DEV`, `VAL_DEV` or `EXCLUDED`". See Steer 16 for a gap outside what Steer 6 asked. |
+| 7 | `VERIFIED_CLOSED` | `ROADMAP.md:18-19` now describes the gate as permutation-engine calibration and reports small-N λ₂ = 1.0905. |
+| 8 | `VERIFIED_CLOSED` | Strata are exact `m ∈ {0..5+}` × GC quartile, matching uses GC deciles, both stated. A `factorial` null was added. See Steers 15 and 17. |
+| 9 | `VERIFIED_CLOSED` | The Pass 1 mislabels are fixed: pure R/Y coupling in `trans-LR` is `TRANS_RY`; −WC and −ID map to `DEPLETED_*`. ID/RY mixtures between 40:60 and 60:40 return `TRANS_OTHER`. Residual in Steer 18. |
+| 10 | `VERIFIED_CLOSED` | DNA parameters are loaded (`:66`); the 66-call breakdown, the opposite-direction RNAfold result and the Z-DNA Order-1 call are all reported. |
+| 11 | `VERIFIED_CLOSED` | Pass conditions use `p_emp <= 0.01` and call counts `>= 1`; no threshold depends on an extrapolated magnitude or sits on an observed value. |
+| 12 | `VERIFIED_CLOSED` | Minimum anchor distance re-derived: 307 bp. `C1` and `C2` are separate; `C2` re-extracts shifted sequence from hg38. |
+| 13 | `VERIFIED_CLOSED` | Independent oracle (equality of the joined product string, not the builder's base-walk): 15,000 junctions across `++`, `+-`, `-+`, `--`, 0 non-invariant, 0 wrong `mh_len`, 0 wrong windows, 0 boundary positions that fail to mismatch. Residual in Steer 18. |
+
+### Reproduction of committed artifacts
+
+| Artifact block | Result |
+|---|---|
+| `cp0_null_oracle.json` pool sizes (63,948 / 307 / 75,000 / 2,041) | identical |
+| Oracle-fail suite (`A1`, `A2`, `B`, `C1`, `C2`) | identical |
+| 300-rep `discrete` null and 100-rep small-N null | identical (all fields except wall time) |
+| 100-rep `factorial` null | identical (all fields except wall time) |
+| `cp0_controls.json` classifier, canonicalizer and all 5 controls | identical |
+| `splits/SHA256SUMS.txt` | 4/4 OK |
+
+`VAULT_FINAL`: the vault aliquot list and chromosome list are unchanged from `564bcbc`. The TCGA tarball hash still matches the manifest and the directory holds only the two `.tgz` files. No script in `pilot/` opens the TCGA tarball except `build_cp0_splits.py`, which lists member names and hashes the file.
+
+### New steers
+
+**Steer 14 — `weft factorial` does not see a complete-separation pattern, and no control shows the mode can fail.** Tag: `[BLOCKING]` before any `factorial` result is interpreted in `CP1`
+- All oracle-fail arms and all positive controls run in `discrete`. The `factorial` mode has only a null.
+- Auditor check on hg38, an `A2`-style design in `factorial` (one cell `m ≥ 4`, the other three `m = 3`, 300 per cell, untrimmed): 0 calls; top G² 34.5 at an unrelated pair. The same contrast in `discrete` gives G² above 1,000.
+- Auditor synthetic check, 300 per cell, pair (19,51):
+
+| Design | Mode | G² at (19,51) | `p_emp` |
+|---|---|---:|---:|
+| One cell all identical, other three all mismatched | `factorial` | 4.0 | 1.000 |
+| One cell all identical, other three random | `factorial` | 217.6 | 0.002 |
+| One cell 40% identical, other three random | `factorial` | 53.1 | 0.002 |
+| One group all identical, the other all mismatched | `discrete` | 827.1 | 0.002 |
+
+- So the mode works when all cells share support and collapses when cells have disjoint support. The frozen statistic sums `obs·ln(obs/exp)` only over cells where both are positive after a fixed number of IPF iterations (`WEFT/rust/src/ipf.rs:512-524`); I infer that is the cause but did not trace it.
+- The direction is loss of sensitivity, not false calls: the permutation null uses the same statistic, and the `factorial` null FWER is fine. But trimmed junctions have structural zeros at (15,47) and (16,48) in every cell, and a `factorial` non-call at pairs like these says nothing.
+- To close: add a `factorial` positive control and an oracle-fail arm with shared support; state how pairs with structural zeros are treated (excluded, or cross-checked per condition in `discrete`).
+
+**Steer 15 — The committed artifact says `kill_gate_0_pass: false`, and the stated reason for the `factorial` λ₂ is not what the data show.** Tag: `[WORDING]`
+- Handoff §3 and `ROADMAP.md:20` attribute median λ₂ = 1.112 to sparse `m = 4, 5+` tail strata. Auditor panels on the same pool, same matching:
+
+| `factorial` null design | Reps | Median λ₂ |
+|---|---:|---:|
+| 250 per cell, exact `m` strata (builder design, new seeds) | 30 | 1.114 |
+| 250 per cell, strata pooled to `m0`, `m1`, `m2+` | 30 | 1.110 |
+| 250 per cell, no strata | 30 | 1.033 |
+| 250 per cell, `m = 0` events only, no strata | 30 | 1.035 |
+| 1,000 per cell, exact `m` strata | 12 | 1.034 |
+| 1,000 per cell, no strata | 12 | 1.011 |
+
+- Pooling the tail does not help. The inflation comes from splitting a small sample across strata in the stratified statistic at all, and it falls with N. The handoff's general point (finite-sample G², controlled by permutation) holds; the tail-strata attribution does not.
+- FWER across these six panels was 6/144, consistent with 0.05.
+- The handoff's forecast that `CP1` cells will hold 10³–10⁴ events is not measured. The masked arm keeps about a fifth of random pairs, and events are then split by stratum.
+- The script wrote the λ₂ band for `factorial` into the pass condition (`run_cp0_null_oracle.py:697`), it failed, and the docs argue it should not count. Leaving the boolean false was honest. O.J.R. should decide explicitly whether the λ₂ band applies to `factorial`. My view: the `BLUEPRINT.md` §4 gate, read as written, is met by the `discrete` null, and λ₂ should be a reported diagnostic for `factorial` with per-stratum N beside it. The script should then encode that decision so the artifact and the docs agree.
+
+**Steer 16 — `assign_junction_split()` returns `DEV` when no donor ID is given.** Tag: `[BLOCKING]` before the function gates any real data file
+- Where: `pilot/chimera_utils.py:353,358` (`donor_id is None` is accepted).
+- A TCGA junction on chr1 passed without a donor ID returns `DEV`. So does mouse chr1. `SPLIT_PROTOCOL.md` puts 100% of mouse CircleBase and the held-out CReSIL cohorts in the vault, and says the function enforces the rules; the function has no dataset argument and cannot.
+- With a donor ID present the function is safe, including when the vault donor set is omitted (returns `EXCLUDED`).
+- To close: make the donor ID mandatory for donor-based datasets and add a dataset or species argument, with tests for both cases.
+
+**Steer 17 — The null panels almost never sample the long-MH strata.** Tag: `[WORDING]`
+- Matching on chromosome × span bin × GC bin × `m` leaves few matched units in the tail. Eligible matched pairs for the `discrete` null: 219 at `m = 4` and 67 at `m = 5+`, out of 30,087. Eligible quads for the `factorial` null: 60 and 8 out of 14,803.
+- At 250 quads per replicate the `factorial` null expects about one `m = 4` quad and 0.14 `m = 5+` quads. "Exact stratified on `m ∈ {0..5+}`" with "S = 6 strata" overstates what was exercised.
+- Long MH is where the HRD/TMEJ contrast lives, so null calibration there is essentially untested. Coarser matching for the tail bins, or a tail-only null, would cover it.
+
+**Steer 18 — Small items.** Tag: `[WORDING]`
+- Handoff ledger row 4 quotes `fg_mean_mh=1.008`, `bg_mean_mh=0.985`, `mannwhitney_p=0.494`. The committed artifact has 1.027, 1.003 and 0.486 (`results/cp0_controls.json:567-570`). The difference (+0.0233) is quoted correctly.
+- `run_cp0_null_oracle.py:15-16` says the `factorial` null stratifies on `m` × GC quartile; the code and artifact use `m` only (`:394`).
+- Orientation, for `CP1`: the same physical `+-` junction described with its two ends swapped yields the reverse complement of the 64-mer, not the same one. The canonicalizer is invariant to position, not to which end is called L. No test maps PCAWG BEDPE strand fields to `strand_l` / `strand_r`. Both need a stated convention and a check against a known junction before non-deletion SVs are used.
+- Classifier, for `CP1`: in `trans-LR` a pure GG/CC homopairing pattern is labelled `TRANS_ID_MH` (its identity cosine is 0.775, above the 0.75 threshold, and G4 is not a competitor in that regime).
+
+### Scope declaration
+
+**Read in full:** `docs/audit/HANDOFF_CP0_R2.md`, `AUDIT_STATE.md`, `pilot/run_cp0_null_oracle.py`, `pilot/test_cp0_controls.py`, `pilot/build_cp0_splits.py`, `splits/SPLIT_PROTOCOL.md`, `results/cp0_null_oracle.json`.
+
+**Read in part:** `pilot/chimera_utils.py:170-528` and `pilot/nonb_projector.py:88-237` (the earlier lines were read in Pass 1; `git diff -U0` shows their only changes are the module docstring, one import and one deleted comment). `ROADMAP.md:1-40`. `results/cp0_controls.json` lines 560–574, the rest parsed by script and compared field by field against a re-run. Frozen `WEFT` source: `rust/src/ipf.rs:505-629` and `:720-829`.
+
+**Parsed by script only:** the three split manifests; `pcawg_sample_sheet.tsv` (aliquot, donor and ICGC donor columns).
+
+**Not read this pass:** `docs/META_PLAN.md`, `docs/DEV_INSIGHTS.md`, `docs/BLUEPRINT.md` (read in Pass 1), `docs/audit/HANDOFF_CP0.md`, `AGENTS.md`, `CLAUDE.md` beyond what is loaded each session, `README.md`, `LICENSE`, `.gitignore`, `splits/gse204808_filelist.json`, `ROADMAP.md` from line 41, the rest of the `WEFT` repo, the contents of either PCAWG tarball (hashed only), and raw hg38 files other than through the builder's loaders on `DEV` chromosomes.
+
+**Auditor inspection runs:** five scripts in the session scratchpad (`audit_p2_fast.py`, `audit_p2_slow.py`, `audit_p2_slow2.py`, `audit_p2_sib.py`, `audit_p2_misc.sh`). They import the builder's modules unchanged, call the frozen `weft` binary, and write nothing in the repo. `audit_p2_slow.py` crashed on a `factorial` output column name after its first three sections; `audit_p2_slow2.py` reran the remaining two. Numbers in the new steers are auditor measurements at 12–30 replicates and are indicative, not gate-grade.
+
+**Inference, not verified:** the mechanism behind Steer 14 (read from one function, not traced). That the masked arm keeps about a fifth of random pairs is the Pass 1 measurement on the earlier pool (79% repeat overlap), not re-measured.
