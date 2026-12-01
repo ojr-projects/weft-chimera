@@ -6,7 +6,7 @@
 - **Track:** `weft-chimera` (`WEFT-Chimera`)
 - **Current Checkpoint:** `CP0` — Design, 3-Way Splits & Real-Genome Null-Oracle Lock (`PASS-2 REPAIRS COMPLETE — AWAITING PASS-3 VERIFICATION`)
 - **AUDIT_DEBT:** **`RED — HALT & REQUEST AUDIT`** *(Pass-1 Steers 1–13 verified closed at `220d85a`; Pass-2 Steers 14–18 addressed; halted pending Claude Fable Pass-3 verification before unlocking `CP1`!)*
-- **Last Audited Commit:** `220d85a` *(Pass 2 — Steers 1–13 verified closed, Steers 14–18 opened; see `docs/audit/AUDIT_LOG.md`)*
+- **Last Audited Commit:** `f7f1a1a` *(Pass 3 — Steers 14–18 verified closed; all 18 steers closed, none open; auditor advises `CP0` clears. Clearing `AUDIT_DEBT` is O.J.R.'s action; see `docs/audit/AUDIT_LOG.md`)*
 - **Compute Target:** Local WSL2 (`<= 12T / 1h` ceiling; full CP0 null/oracle suite ran in `463.7 s` on 8 threads; escalate bigger jobs to AWS EC2 spot)
 - **VAULT_FINAL Status:** **`SEALED`** *(All 11 even autosomes + 100% TCGA-PCAWG 822 donors + 100% Mouse CircleBase V2; 0 donor overlap, strictly untouched and SHA256-locked in `splits/SHA256SUMS.txt`!)*
 
@@ -16,7 +16,7 @@
 | New statistical estimators / modes since last audit | `0` *(repaired existing wrappers & controls only)* | `2` |
 | Core statistical / evaluation LOC added since last audit | `360` *(net over `220d85a`: `2,717` total `pilot/*.py`)* | `500` |
 | Distinct real-data discovery / benchmark tables since last audit | `0` *(zero positive real-data discovery touched!)* | `3` |
-| Unresolved `[BLOCKING]` / `[WORDING]` steers | `5` *(Steers 14–18 `FIXED — AWAITING FABLE`; Steers 1–13 `VERIFIED_CLOSED`)* | `1` |
+| Unresolved `[BLOCKING]` / `[WORDING]` steers | `0` *(Pass 3: all 18 steers `VERIFIED_CLOSED`)* | `1` |
 | Unaudited claim upgrades in `ROADMAP.md` | `0` | `1` |
 
 ## Checkpoint Progress
@@ -35,6 +35,10 @@
 
 *Pass 2 (`CP0` verification, audited commit `220d85a`): Steers 1–13 verified closed by Claude Fable; Steers 14–18 opened with auditor tags (standing unless O.J.R. overrides).*
 
+*Pass 3 (final `CP0` verification, audited commit `f7f1a1a`): Steers 14–18 verified closed by Claude Fable; no new steers. Six notes for `CP1` are recorded in the log (not steers).*
+
+*O.J.R. decision (2026-12-01): gate rule from `docs/audit/HANDOFF_CP0_R3.md` §3 endorsed. The Kill Gate 0 λ₂ band applies to the pre-registered `discrete` null; `factorial` is gated on permutation FWER, with λ₂ and per-stratum N reported as diagnostics.*
+
 | Steer # | Pass | Triage Tag | Summary | Status | Verified Commit |
 |---:|---:|---|---|---|---|
 | 1 | 1 | `[BLOCKING]` | Oracle-Fail A removes two safeguards at once; neither is shown necessary (same shape in B) | `VERIFIED_CLOSED (Fable)` | `220d85a` |
@@ -50,8 +54,8 @@
 | 11 | 1 | `[WORDING]` | `p_adj` magnitudes are tail extrapolations; pass thresholds sit on observed values; handoff misquote | `VERIFIED_CLOSED (Fable)` | `220d85a` |
 | 12 | 1 | `[WORDING]` | Small overstatements in null/oracle descriptions | `VERIFIED_CLOSED (Fable)` | `220d85a` |
 | 13 | 1 | `[WORDING]` now, precondition for `CP1` | Canonicalizer covers deletion-type orientation only | `VERIFIED_CLOSED (Fable)` | `220d85a` |
-| 14 | 2 | `[BLOCKING]` before any `factorial` result is interpreted in `CP1` | `weft factorial` cannot see a complete-separation pattern; no positive control or oracle-fail arm in that mode | `FIXED — AWAITING FABLE` | *(pending Pass 3)* |
-| 15 | 2 | `[WORDING]` | Artifact says `kill_gate_0_pass: false`; the tail-strata explanation of `factorial` λ₂ is not supported; O.J.R. to decide whether the λ₂ band applies to `factorial` | `FIXED — AWAITING FABLE` | *(pending Pass 3)* |
-| 16 | 2 | `[BLOCKING]` before the function gates any real data file | `assign_junction_split()` returns `DEV` when no donor ID is given (TCGA, mouse) | `FIXED — AWAITING FABLE` | *(pending Pass 3)* |
-| 17 | 2 | `[WORDING]` | Null panels almost never sample the `m = 4` and `m = 5+` strata | `FIXED — AWAITING FABLE` | *(pending Pass 3)* |
-| 18 | 2 | `[WORDING]` | Handoff misquote, docstring mismatch, end-swap orientation convention, GG/CC labelled `TRANS_ID_MH` | `FIXED — AWAITING FABLE` | *(pending Pass 3)* |
+| 14 | 2 | `[BLOCKING]` before any `factorial` result is interpreted in `CP1` | `weft factorial` cannot see a complete-separation pattern; no positive control or oracle-fail arm in that mode | `VERIFIED_CLOSED (Fable)` | `f7f1a1a` |
+| 15 | 2 | `[WORDING]` | Artifact says `kill_gate_0_pass: false`; the tail-strata explanation of `factorial` λ₂ is not supported; O.J.R. to decide whether the λ₂ band applies to `factorial` | `VERIFIED_CLOSED (Fable)` | `f7f1a1a` |
+| 16 | 2 | `[BLOCKING]` before the function gates any real data file | `assign_junction_split()` returns `DEV` when no donor ID is given (TCGA, mouse) | `VERIFIED_CLOSED (Fable)` | `f7f1a1a` |
+| 17 | 2 | `[WORDING]` | Null panels almost never sample the `m = 4` and `m = 5+` strata | `VERIFIED_CLOSED (Fable)` | `f7f1a1a` |
+| 18 | 2 | `[WORDING]` | Handoff misquote, docstring mismatch, end-swap orientation convention, GG/CC labelled `TRANS_ID_MH` | `VERIFIED_CLOSED (Fable)` | `f7f1a1a` |

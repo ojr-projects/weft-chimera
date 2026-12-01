@@ -246,3 +246,64 @@ My advice is that `CP0` can clear, with Steers 14 and 16 fixed before the action
 **Auditor inspection runs:** five scripts in the session scratchpad (`audit_p2_fast.py`, `audit_p2_slow.py`, `audit_p2_slow2.py`, `audit_p2_sib.py`, `audit_p2_misc.sh`). They import the builder's modules unchanged, call the frozen `weft` binary, and write nothing in the repo. `audit_p2_slow.py` crashed on a `factorial` output column name after its first three sections; `audit_p2_slow2.py` reran the remaining two. Numbers in the new steers are auditor measurements at 12–30 replicates and are indicative, not gate-grade.
 
 **Inference, not verified:** the mechanism behind Steer 14 (read from one function, not traced). That the masked arm keeps about a fifth of random pairs is the Pass 1 measurement on the earlier pool (79% repeat overlap), not re-measured.
+
+---
+
+## Pass 3 — final `CP0` verification (2026-12-01, Auditor: Claude Fable)
+
+- **Audited commit:** `f7f1a1ac8c3bb0791809b31b54a0a255c74c50ad`. Repo `HEAD` was `f7e3149`; `git diff f7f1a1a HEAD` adds only `docs/audit/HANDOFF_CP0_R3.md`. Working tree clean before the audit.
+- **Scope of change since Pass 2 (`220d85a`):** four `pilot/` scripts, both result artifacts, `ROADMAP.md`, `AUDIT_STATE.md`. `splits/*` and `pilot/build_cp0_splits.py` are byte-identical to Pass 2.
+
+### Auditor recommendation
+
+Steers 14–18 are verified closed at `f7f1a1a`. All 18 steers across three passes are now closed, none waived, and this pass opens no new steer. From the audit side `CP0` is fully cleared and `CP1` can be unlocked. Clearing `AUDIT_DEBT` is O.J.R.'s action; I have not changed that flag.
+
+Handoff §3 asks O.J.R. to endorse the gate rule (the λ₂ band applies to the pre-registered `discrete` null; `factorial` is gated on permutation FWER, with λ₂ and per-stratum N reported). I agree with that rule.
+
+**O.J.R. decision (2026-12-01):** O.J.R. endorses the gate rule as stated in handoff §3. Kill Gate 0's λ₂ band applies to the pre-registered `discrete` 300-rep null; `factorial` is gated on empirical permutation FWER, with λ₂ and per-stratum N reported as diagnostics.
+
+### Pass 2 steers — verification
+
+| Steer | Status | How it was checked |
+|---:|---|---|
+| 14 | `VERIFIED_CLOSED` | Positive control in `factorial` (1,000 per cell, 40% plant in one cell, exact `m` strata) recovers the 3 planted pairs and makes exactly 3 calls at 0.01. Oracle-fail `D` runs in `factorial` with shared support (one cell 50% `m ≥ 4`, three cells 10%): untrimmed 1 call at (19,51), trimmed 0 calls. The trimmed arm is not exchangeable by construction, so it could have failed. The structural-zero policy is written in `ROADMAP.md:31`; see note 1. |
+| 15 | `VERIFIED_CLOSED` | The artifact now carries three separate booleans, all true, and the `discrete` gate no longer depends on `factorial` λ₂. `ROADMAP.md:31` attributes the `factorial` λ₂ to splitting a small sample across strata; the tail-strata claim and the unmeasured `CP1` forecast are gone. |
+| 16 | `VERIFIED_CLOSED` | `dataset` is a required first argument. 5,408 PCAWG chromosome × donor combinations: 0 violations. A missing or empty donor ID, omitted donor sets (all three, or just the vault set), an unknown dataset, and the old call signature all raise. `circlebase_mouse` returns `VAULT_FINAL` for every chromosome pair. A sample listed in `vault_samples` is never returned as open. See note 2. |
+| 17 | `VERIFIED_CLOSED` | Dedicated tail null (`m ≥ 3`, 250 vs 250, 100 reps): FWER 5/100, median λ₂ 1.027, mean per-replicate N of 163 / 58 / 29 for `m` = 3 / 4 / 5+. Every null panel now reports its per-bin N. |
+| 18 | `VERIFIED_CLOSED` | Handoff quotes match the artifact. Docstring fixed. `+U_G4` in `trans-LR` is `TRANS_G4_HOMOPAIR`. BEDPE mapper checked with an independent physical-product oracle: 16,000 same-chromosome cases over the four SV classes and 8,000 inter-chromosomal cases over all four strand pairs, 0 wrong products, 0 end-swap asymmetries. See notes 3 and 4. |
+
+### Reproduction of committed artifacts
+
+| Artifact block | Result |
+|---|---|
+| Pool sizes and minimum anchor distance | identical |
+| Oracle-fail suite, all five blocks (`A1`, `A2`, `B`, `C`, `D`) | identical |
+| 300-rep `discrete` null, 100-rep small-N null, 100-rep long-MH tail null | identical (all fields except wall time) |
+| 100-rep `factorial` null | identical (all fields except wall time) |
+| `cp0_controls.json`: classifier (19 cases), canonicalizer block, all 6 controls | identical |
+| `splits/SHA256SUMS.txt` | 4/4 OK; no file under `splits/` changed since Pass 2 |
+
+`VAULT_FINAL`: manifests unchanged, the tarball directory still holds only the two `.tgz` files, and nothing in this commit's diff reads vault data.
+
+### Notes for `CP1` (not steers)
+
+These do not contradict any `CP0` claim. They are things the `CP1` audit will look for.
+
+1. **Structural-zero policy is stated, not implemented.** By its help text, the frozen binary's `--exclude-offsets` drops whole positions (every pair touching 15, 16, 47 or 48), and `--matched-offsets` with those four positions drops six pairs and their Order-1 tests. Neither excludes exactly (15,47) and (16,48). I did not test either flag. `CP1` should say which mechanism it uses and what else that removes.
+2. **The held-out CReSIL sample list does not exist yet.** `SPLIT_PROTOCOL.md` puts "held-out long-read CReSIL cohorts" in the vault, but no manifest names them. `assign_junction_split("cresil_human", ...)` returns `DEV` on a DEV chromosome unless the caller passes `vault_samples`. That list needs to be fixed and hashed before any CReSIL file is opened.
+3. **BEDPE coordinate base is untested.** The mapper's strand logic is right given its stated convention, which matches my recollection of PCAWG (inference, not checked against a file). Whether a BEDPE position is the last retained base or the first lost one cannot be tested until a real file is parsed. A one-base error on one end shifts R against L by one position and would leave residual identity next to the trimmed microhomology in both groups. The `CP1` handoff should show how the convention was confirmed.
+4. **The builder's BEDPE unit test product-checks two of four classes.** The check is skipped when `mh_len != 0`, and the two inversion cases drew a 2 bp microhomology. `ROADMAP.md:46` says 4/4 were product-verified. The auditor check above covers all four, so the function stands; the test should force `mh_len = 0` or compare with the microhomology included.
+5. **Naming and attribution.** `kill_gate_0_discrete_pass` also requires oracle-fail `D`, which is a `factorial` run. The docstring at `run_cp0_null_oracle.py:27-30` says `D` covers two contrasts; the code runs one. The "about 1.03 at 1,000 per cell" figure in `ROADMAP.md:31` is the auditor's 12-replicate measurement from Pass 2, not a builder artifact.
+6. **Classifier margin.** Mixtures of identity and GG/CC homopairing between 30:70 and 70:30 return `TRANS_OTHER`. GC-rich interrupted microhomology may therefore go unlabelled; class counts in `CP1` should report `TRANS_OTHER` alongside the named classes.
+
+### Scope declaration
+
+**Read in full:** `docs/audit/HANDOFF_CP0_R3.md`; the complete `git diff 220d85a f7f1a1a` for `pilot/chimera_utils.py`, `pilot/nonb_projector.py`, `pilot/test_cp0_controls.py`, `pilot/run_cp0_null_oracle.py` and `ROADMAP.md`; `results/cp0_null_oracle.json` from line 17.
+
+**Read in part:** `AUDIT_STATE.md` lines 1–37 and the steer table. `results/cp0_controls.json` was parsed by script and compared field by field against a re-run.
+
+**Not read this pass:** unchanged regions of the four `pilot/` scripts (read in Passes 1–2), `pilot/build_cp0_splits.py` and `splits/*` (unchanged; checksums verified), `docs/META_PLAN.md`, `docs/DEV_INSIGHTS.md`, `docs/BLUEPRINT.md`, earlier handoffs, `AGENTS.md`, `README.md`, `LICENSE`, `.gitignore`, the `WEFT` repo, the contents of either PCAWG tarball, and raw hg38 files other than through the builder's loaders on `DEV` chromosomes.
+
+**Auditor inspection runs:** two scripts in the session scratchpad (`audit_p3_fast.py`, `audit_p3_slow.py`). They import the builder's modules unchanged, call the frozen `weft` binary, and write nothing in the repo. While appending this section, a first attempt through a shell here-document was mangled by quoting and wrote a truncated copy of this text to this file; it was removed and replaced with this version. No other file was affected.
+
+**Inference, not verified:** the PCAWG strand convention in note 3; the flag behaviour in note 1 (from help text only).
